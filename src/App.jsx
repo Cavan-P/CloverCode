@@ -445,7 +445,6 @@ function Nav() {
                   nav('/new/wat');
                 }}
               >
-                <!--compile what modules? lol-->
                 <strong>WebAssembly / WAT</strong>
                 <span>Compile WAT modules and run them from JavaScript</span>
               </button>

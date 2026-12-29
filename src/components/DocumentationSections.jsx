@@ -48,7 +48,15 @@ export default function DocumentationSections({ initialSection, sectionId, entry
           }}>{item.label}</button>
       ))}
     </nav>}
-    {SectionDocumentation ? <SectionDocumentation entryId={entryId} /> : (
+    //A lot of the stuff here doesn't make much sense for beginner documentation, so the real beginner stuff should be taught in actual lessons which we have been talking about.
+    {SectionDocumentation ? <SectionDocumentation entryId={entryId} /> : current === 'wat' ? (
+      <section className="processing-docs" aria-label="WebAssembly / WAT documentation">
+        <h2>WebAssembly Text (WAT)</h2>
+        <p>Each <code>.wat</code> file compiles to a WebAssembly module in the preview. Call <code>await instantiateWasm(imports)</code> from <code>index.js</code>; exports from <code>main.wat</code> are then available as <code>wasm.main.exportName</code>.</p>
+        <p>A shared linear <code>memory</code> is available by default and can be replaced or grown before instantiation. Pass custom host imports by namespace, and import another WAT file using its file name without the <code>.wat</code> extension.</p>
+        <p>The JavaScript entry receives <code>ctx</code>, <code>canvas</code>, <code>width</code>, and <code>height</code> for drawing, and runtime diagnostics appear in the Console.</p>
+      </section>
+    ) : (
       <section className="processing-docs" aria-label={`${section.label} documentation`}>
         <h2>{section.label}</h2>
         <p className="docs-callout">In development</p>
