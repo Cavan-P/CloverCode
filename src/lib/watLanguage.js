@@ -89,6 +89,7 @@ function readAtom(stream) {
 }
 
 //detect and assign the style type to each atom
+//note there are still possible problems with number literals cause wasm is a beast.
 function tokenStyle(atom, isListHead) {
   if (atom.startsWith('$')) return 'variableName';
   if (valueTypes.has(atom)) return 'typeName';
@@ -114,6 +115,9 @@ export const watLanguage = StreamLanguage.define({
   },
 
   //Main code folding handling logic.  Fun stuff
+  //Possible problems: multiline strings?
+  //order might be screwed up with some edge cases
+  //odd chars might cause the whole thing to bug out
   token(stream, state) {
     if (state.blockCommentDepth) return scanBlockComment(stream, state);
     if (stream.eatSpace()) return null;
