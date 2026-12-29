@@ -30,11 +30,7 @@ ctx.fillText("canvas for custom debugging and visuals.", width/2,50);
   },
 ];
 
-/**
- * Normalizes saved WAT files and guarantees one locked JavaScript entry file.
- * @param {?Object} code
- * @returns {{entry: string, files: Array<{name: string, content: string}>}}
- */
+//Why bother with vscode jsdoc I will always hate it. Normalizes saved WAT files and guarantees one locked JavaScript entry file.
 export function parseWatProjectFiles(code) {
   const savedFiles = code?.format === 'multifile' && Array.isArray(code.files) ? code.files : [];
   const seen = new Set();
@@ -66,17 +62,7 @@ function safeJson(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
-/**
- * Creates the sandbox page that links compiled modules and runs the JavaScript entry.
- * @param {Object} options
- * @param {Array<{name: string, base64: string}>} [options.modules]
- * @param {string} [options.source]
- * @param {string} [options.error]
- * @param {boolean} [options.compiling]
- * @param {number} [options.width]
- * @param {number} [options.height]
- * @returns {string}
- */
+//Creates the sandbox page that links compiled modules and runs the JavaScript entry. I did actually learn my lesson with the whole shader debacle, and I need the world to know!! but wouldn't I feel silly if I broke it in another way.
 export function buildWatPreviewHtml({
   modules, source = '', error = '', compiling = false, width = 400, height = 400,
 } = {}) {
