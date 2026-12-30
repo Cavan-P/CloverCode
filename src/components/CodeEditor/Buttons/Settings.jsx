@@ -112,22 +112,6 @@ export default function Settings({
     const canvasWidth = Number(settingCanvasWidth);
     const canvasHeight = Number(settingCanvasHeight);
 
-    if (project.newly_made) {
-      onApply({
-        title: title,
-        canvas_width: canvasWidth,
-        canvas_height: canvasHeight,
-        tags: settingTag,
-        is_published: settingPublished,
-      });
-      return;
-    }
-
-    if (session.user.id !== project.author_id) {
-      setSettingError('Only the project owner can change these settings.');
-      return;
-    }
-
     if (
       !isValidCanvasDimension(settingCanvasWidth) ||
       !isValidCanvasDimension(settingCanvasHeight)
@@ -135,6 +119,24 @@ export default function Settings({
       setSettingError(
         `Canvas width and height must be whole numbers from ${MIN_CANVAS_DIMENSION} to ${MAX_CANVAS_DIMENSION}px.`,
       );
+      return;
+    }
+
+    if (project.newly_made) {
+      onApply({
+        title: title,
+        canvas_width: canvasWidth,
+        canvas_height: canvasHeight,
+        tags: settingTag,
+        is_published: settingPublished,
+        is_hidden: !settingPublished && settingHidden,
+      });
+      setSettingOpen(false);
+      return;
+    }
+
+    if (session.user.id !== project.author_id) {
+      setSettingError('Only the project owner can change these settings.');
       return;
     }
 
