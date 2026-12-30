@@ -13,7 +13,7 @@ const PREFIX = 'clover:folded-blocks:';
  * so adding code above a folded block doesn't lose it.
  *
  * @param {Object} state Editor state.
- * @returns {Array<[string, number]>}
+ * @returns {Array<Array>}
  */
 export function describeFolds(state) {
   const folded = new Set();
@@ -33,7 +33,7 @@ export function describeFolds(state) {
 
 /**
  * @param {Object} state Editor state, already parsed.
- * @param {Array<[string, number]>} saved Output of describeFolds.
+ * @param {Array<Array>} saved Output of describeFolds.
  * @returns {Array} Fold effects for the blocks that can still be found.
  */
 export function restoreFoldEffects(state, saved) {
