@@ -31,6 +31,7 @@ const Status = lazy(() => import('./pages/Status'));
 const Maintenance = lazy(() => import('./pages/Maintenance'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
+const EditorCpp = lazy(() => import('./pages/EditorCpp'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
@@ -452,6 +453,16 @@ function Nav() {
                 <strong>WebAssembly / WAT</strong>
                 <span>Compile WAT modules and run them from JavaScript</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/cpp');
+                }}
+              >
+                <strong>C++</strong>
+                <span>Console programs, compiled in your browser</span>
+              </button>
             </div>
           </section>
         </div>
@@ -552,6 +563,7 @@ function AppContent() {
           <Route path="/new/ctx2d" element={newProgram(<EditorJS key="ctx2d" renderer="ctx2d" />)} />
           <Route path="/new/shader" element={newProgram(<EditorShader />)} />
           <Route path="/new/wat" element={newProgram(<EditorWat />)} />
+          <Route path="/new/cpp" element={newProgram(<EditorCpp />)} />
           <Route path="/project/:id" element={<Project />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/:id" element={<ProfileRoute />} />

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import CodeMirror from './SourceEditor';
 import SandboxPreview from '../SandboxPreview';
 import ConsolePanel from './ConsolePanel';
+import { cpp } from '@codemirror/lang-cpp';
 import { css as cssLang } from '@codemirror/lang-css';
 import { html as htmlLang } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
@@ -86,6 +87,12 @@ function getExtensionsForFile(fileName, isJsMode) {
       return [glslLang()];
     case 'wat':
       return [watLanguage];
+    case 'cpp':
+    case 'cc':
+    case 'cxx':
+    case 'h':
+    case 'hpp':
+      return [cpp()];
     default:
       return [];
   }
@@ -409,7 +416,7 @@ export default function Workspace({ type, data, children }) {
     [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
 
-  const hasConsole = type !== 'shader';
+  const hasConsole = type !== 'cpp' && (type !== 'shader');
   const lintSource = !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
     ? editorValue ?? '' : null;
 
@@ -1128,7 +1135,7 @@ export default function Workspace({ type, data, children }) {
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
         <div className="panel-heading">
-          <div className="panel-title">{type === 'shader' ? 'Shader preview' : isWatMode ? 'WebAssembly preview' : 'Preview'}</div>
+          <div className="panel-title">{type === 'shader' ? 'Shader preview' : isWatMode ? 'WebAssembly preview' : type === 'cpp' ? 'Output' : 'Preview'}</div>
           {type === 'shader' && (
             <div className="shader-playback-controls">
               <button
@@ -1181,7 +1188,7 @@ export default function Workspace({ type, data, children }) {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           }}>
-          <SandboxPreview
+          {type === 'cpp' ? <p role="status">Running C++ is not connected yet.</p> : <SandboxPreview
             key={previewVersion}
             ref={previewRef}
             projectId={projectId}
@@ -1198,7 +1205,7 @@ export default function Workspace({ type, data, children }) {
             scaleCanvasToFit={fillScreen}
             shaderBufferOptions={type === 'shader' ? shaderBufferOptions : undefined}
             shaderPaused={type === 'shader' ? shaderPaused : false}
-          />
+          />}
           </div>
           </div>
         </div>

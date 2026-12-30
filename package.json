@@ -12,13 +12,14 @@
     "test:storage": "node --test --test-concurrency=1 tests/comment-actions.test.mjs tests/comment-votes.test.mjs tests/mod-center-render.test.mjs tests/new-program-sign-in.test.mjs tests/notification-compat.test.mjs tests/project-storage.test.mjs tests/supabase-write-path.test.mjs tests/v2-api-boundary.test.mjs",
     "test:docs": "node --test tests/processing-docs.test.mjs tests/processing-image.test.mjs",
     "test:editor": "node --test tests/editor-value-tools.test.mjs tests/pjs-layout.test.mjs tests/pjs-compiler.test.mjs",
-    "test:cpp": "node --test tests/cpp-compiler.test.mjs tests/cpp-runner.test.mjs",
+    "test:cpp": "node --test tests/cpp-compiler.test.mjs tests/cpp-runner.test.mjs tests/cpp-project.test.mjs",
     "test:loading": "node --test tests/project-loading.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "0.4.2",
     "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.12",
     "@codemirror/lang-javascript": "^6.2.5",

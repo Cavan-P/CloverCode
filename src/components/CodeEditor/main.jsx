@@ -22,6 +22,7 @@ import {
   DEFAULT_SHADER_BUFFER_OPTIONS,
   SHADER_ASSETS,
 } from '../../lib/shaderProject';
+import { CPP_FILE_ERROR, CPP_FILE_RE } from '../../lib/cppProject';
 import { buildWatPreviewHtml, parseWatProjectFiles } from '../../lib/watProject';
 
 import { useAuth } from '../../lib/AuthContext';
@@ -163,7 +164,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
   //More bearkirb refactor magnets nooooooo
   const isShaderMode = project?.type === 'shader' || project?.code?.kind === 'shader';
   const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
-  const projectType = isWatMode ? 'wat' : isShaderMode ? 'shader' : project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html');
+  const isCppMode = project?.type === 'cpp' || project?.code?.kind === 'cpp';
+  const projectType = isCppMode ? 'cpp' : isWatMode ? 'wat' : isShaderMode ? 'shader' : project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html');
   const editorReady = Boolean(project);
   const canvasWidth = getCanvasDimension(project?.canvas_width ?? project?.code?.canvasWidth);
   const canvasHeight = getCanvasDimension(project?.canvas_height ?? project?.code?.canvasHeight);
@@ -396,6 +398,9 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     if (isShaderMode && !/\.glsl$/i.test(rawName.trim())) {
       return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
     }
+    if (isCppMode && !CPP_FILE_RE.test(rawName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
     if (isWatMode && !/\.wat$/i.test(rawName.trim())) {
       return { ok: false, error: 'WAT projects accept additional .wat modules only.' };
     }
@@ -435,6 +440,9 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
       return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
     }
     //remembered this time.
+    if (isCppMode && !CPP_FILE_RE.test(rawNewName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
     if (isWatMode && !/\.wat$/i.test(rawNewName.trim())) {
       return { ok: false, error: 'WAT modules must use the .wat file extension.' };
     }
@@ -537,6 +545,10 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     }
     setSaveSignInOpen(false);
     if (saveInProgress.current || savingProject) return;
+    if (isCppMode) {
+      setSaveProjectError('Saving C++ projects is not available yet.');
+      return;
+    }
     saveInProgress.current = true;
     try {
       await saveProgram({
@@ -603,7 +615,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview,
+          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
           setSaveProjectError,
@@ -618,11 +631,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           entryFile,
           activeFileName,
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
-          lockedFileNames: isShaderMode ? ['image.glsl'] : isWatMode ? [entryFile] : [],
+          lockedFileNames: isShaderMode ? ['image.glsl'] : isWatMode || isCppMode ? [entryFile] : [],
           allowFileAdd: true,
-          fileAddTitle: isShaderMode ? 'Add a GLSL buffer pass' : isWatMode ? 'Add a WAT module (.wat)' : undefined,
-          fileNamePlaceholder: isShaderMode ? 'buffer-name.glsl' : isWatMode ? 'module.wat' : undefined,
-          editorLabel: isShaderMode ? 'GLSL ES 3' : undefined,
+          fileAddTitle: isShaderMode ? 'Add a GLSL buffer pass' : isWatMode ? 'Add a WAT module (.wat)' : isCppMode ? 'Add a C++ source or header file' : undefined,
+          fileNamePlaceholder: isShaderMode ? 'buffer-name.glsl' : isWatMode ? 'module.wat' : isCppMode ? 'utils.cpp' : undefined,
+          editorLabel: isShaderMode ? 'GLSL ES 3' : isCppMode ? 'C++' : undefined,
           shaderAssets: isShaderMode ? SHADER_ASSETS : [],
           shaderBufferOptions,
           setShaderBufferOptions,
