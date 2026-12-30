@@ -9,6 +9,7 @@ import { compilePjs } from './compilePjs.js';
 import { liveValuesScript } from './livePreviewValues.js';
 import { installMusicPlayback } from './musicPlayback.js';
 import { programAudioScript } from './programAudio.js';
+import multiplayer from './multiplayer.js';
 
 /**
  * Reads `///type:value` lines from the comment block at the top of a program.
@@ -225,6 +226,7 @@ export default function buildJs(
   } else if (renderer === 'ctx2d') {
     imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>`;
     const workerCode = `
+            ${multiplayer}
             self.onmessage = ({ data }) => {
                 const println = (...args) => console.log(...args);
                 const canvas = data.canvas;
@@ -243,6 +245,11 @@ export default function buildJs(
 
             const workerURL = URL.createObjectURL(blob);
             const worker = new Worker(workerURL);
+            worker.addEventListener('message', ({ data, ports }) => {
+                if (data?.type === 'clover:join' && ports[0]) {
+                    window.parent.postMessage(data, '*', [ports[0]]);
+                }
+            });
 
             const canvas = document.getElementsByClassName("sketch")[0];
             const offscreen = canvas.transferControlToOffscreen();

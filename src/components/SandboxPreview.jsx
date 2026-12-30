@@ -17,6 +17,8 @@ import { previewLoadingScript } from '../lib/previewLoading';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
 import { programAudioScript } from '../lib/programAudio';
+import multiplayer from '../lib/multiplayer.js';
+import { bindMultiplayer } from '../lib/multiplayerBridge';
 
 const CONSOLE_LEVELS = [
   'log',
@@ -387,7 +389,7 @@ window.addEventListener('message', async event => {
         : '',
     [enableProgramAudio],
   );
-  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}`;
+  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}<script>${multiplayer}</script>`;
 
   const isSingleFile = format === 'single';
   const rawDoc = isSingleFile
@@ -406,6 +408,11 @@ window.addEventListener('message', async event => {
   const [previewRetry, setPreviewRetry] = useState(null);
   const previewAttempt =
     previewRetry?.doc === previewDoc ? previewRetry.attempt : 0;
+  useLayoutEffect(() => {
+    const frame = previewFrameRef.current;
+    if (!frame || previewChannel !== loadingChannel) return;
+    return bindMultiplayer(frame, projectId);
+  }, [projectId, previewAttempt, previewChannel, loadingChannel]);
   const previewPending =
     previewStatus?.doc !== previewDoc ||
     previewStatus?.attempt !== previewAttempt;
@@ -776,7 +783,7 @@ window.addEventListener('message', async event => {
           '<\\/script',
         );
         const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
-        const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${safeHtml2canvasSource}</script>${captureScript}`;
+        const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${multiplayer}</script><script>${safeHtml2canvasSource}</script>${captureScript}`;
         const rawCaptureDocument = isSingleFile
           ? addToHead(source, captureHead)
           : `<!doctype html><html><head>${captureHead}<style>${css}</style></head><body>${html}<script>${js}</script></body></html>`;
