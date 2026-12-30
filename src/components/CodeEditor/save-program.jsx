@@ -104,9 +104,11 @@ export default async function saveProgram(data) {
       );
     }
 
+    // A C++ program that hasn't drawn anything shows its code instead.
     const capturedThumbnail =
       projectType === 'cpp'
-        ? cppThumbnail(editedFiles, entryFile)
+        ? data.cppRef?.current?.captureThumbnail() ||
+          cppThumbnail(editedFiles, entryFile)
         : await previewRef.current?.captureThumbnail();
     if (!capturedThumbnail)
       throw new Error('Could not capture the program preview.');

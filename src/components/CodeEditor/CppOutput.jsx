@@ -2,7 +2,13 @@
  * Run and Stop, program input, and output for C++ projects.
  * @module components/CodeEditor/CppOutput
  */
-import { useEffect, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { createCppRunner } from '../../lib/cppRunner';
 import { CANVAS_SIZE, drawFrame } from '../../lib/cppGraphics';
@@ -20,13 +26,18 @@ const RESOLUTION = 2;
 
 /**
  * @param {Object} props `files` of the project, as `{ name, content }`, and
- * `dock`, the element under the workspace that holds the controls.
+ * `dock`, the element under the workspace that holds the controls. The ref
+ * exposes `captureThumbnail()`.
  * @function CppOutput
  * @memberof module:components/CodeEditor/CppOutput~
  */
-export default function CppOutput({ files, dock, onDiagnostics }) {
+const CppOutput = forwardRef(function CppOutput(
+  { files, dock, onDiagnostics },
+  ref,
+) {
   const runner = useRef(null);
   const canvas = useRef(null);
+  const drawn = useRef(false);
   const [stdin, setStdin] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to compile your program.');
@@ -34,6 +45,23 @@ export default function CppOutput({ files, dock, onDiagnostics }) {
   const [output, setOutput] = useState('');
 
   useEffect(() => () => runner.current?.dispose(), []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      // Null until the program draws, so saving falls back to the code.
+      captureThumbnail() {
+        if (!drawn.current) return null;
+        const copy = document.createElement('canvas');
+        copy.width = copy.height = CANVAS_SIZE;
+        copy
+          .getContext('2d')
+          .drawImage(canvas.current, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        return copy.toDataURL('image/png');
+      },
+    }),
+    [],
+  );
 
   function sendMouse(event, down) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -57,6 +85,7 @@ export default function CppOutput({ files, dock, onDiagnostics }) {
     const context = canvas.current.getContext('2d');
     context.setTransform(RESOLUTION, 0, 0, RESOLUTION, 0, 0);
     context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    drawn.current = false;
 
     // Shown in batches, so a fast-printing loop doesn't freeze the page.
     let text = '';
@@ -76,7 +105,10 @@ export default function CppOutput({ files, dock, onDiagnostics }) {
             ? `Downloading compiler… ${Math.floor(progress * 100)}%`
             : 'Compiling…',
         ),
-      onFrame: (commands) => drawFrame(context, commands),
+      onFrame: (commands) => {
+        drawn.current = true;
+        drawFrame(context, commands);
+      },
       onOutput: (_, chunk) => {
         text += chunk;
         timer ??= setTimeout(flush, 100);
@@ -144,4 +176,6 @@ export default function CppOutput({ files, dock, onDiagnostics }) {
       {dock && createPortal(controls, dock)}
     </>
   );
-}
+});
+
+export default CppOutput;

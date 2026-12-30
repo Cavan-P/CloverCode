@@ -133,6 +133,7 @@ export default function Workspace({ type, data, children }) {
     setSaveProjectStatus,
     previewVersion,
     previewRef,
+    cppRef,
     projectId,
     viewerId,
     liveCode,
@@ -1535,6 +1536,7 @@ export default function Workspace({ type, data, children }) {
           </div>
           {type === 'cpp' ? (
             <CppOutput
+              ref={cppRef}
               files={data.files}
               dock={cppDock}
               onDiagnostics={setCompilerOutput}

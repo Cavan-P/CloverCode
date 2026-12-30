@@ -73,7 +73,7 @@ int main() {
 ];
 
 /**
- * A program has no canvas to capture, so its thumbnail shows the code.
+ * The thumbnail of a program that hasn't drawn anything shows the code.
  * @param {Object[]} files `{ name, content }`
  * @param {string} entry
  * @returns {string} PNG data URL.

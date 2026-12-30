@@ -269,6 +269,8 @@ export default function CodeEditor({
     project?.title ?? 'New Project',
   );
   const previewRef = useRef(null);
+  // Separate, because previewRef users expect the sandboxed preview's methods.
+  const cppRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -779,6 +781,7 @@ export default function CodeEditor({
         supabase,
 
         previewRef,
+        cppRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,
@@ -885,6 +888,7 @@ export default function CodeEditor({
           setSaveProjectStatus,
           previewVersion,
           previewRef,
+          cppRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
