@@ -15,7 +15,8 @@
     "test:loading": "node --test tests/project-loading.test.mjs",
     "preview": "vite preview",
     "format": "prettier . --write",
-    "format:check": "prettier . --check"
+    "format:check": "prettier . --check",
+    "prepare": "husky"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -53,12 +54,17 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "husky": "^9.1.7",
     "jsdoc": "^4.0.5",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "vite": "^8.4.3",
     "vite-plugin-svgr": "^5.2.0"
   },
   "allowScripts": {
     "fsevents@2.3.3": true
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   }
 }
