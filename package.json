@@ -13,7 +13,10 @@
     "test:docs": "node --test tests/processing-docs.test.mjs tests/processing-image.test.mjs",
     "test:editor": "node --test tests/editor-value-tools.test.mjs tests/pjs-layout.test.mjs tests/pjs-compiler.test.mjs",
     "test:loading": "node --test tests/project-loading.test.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "prepare": "husky"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -47,14 +50,21 @@
     "@vitejs/devtools-vite": "^0.9.2",
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "husky": "^9.1.7",
     "jsdoc": "^4.0.5",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
     "vite": "^8.4.3",
     "vite-plugin-svgr": "^5.2.0"
   },
   "allowScripts": {
     "fsevents@2.3.3": true
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   }
 }

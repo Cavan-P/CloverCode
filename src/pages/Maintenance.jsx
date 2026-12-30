@@ -10,13 +10,17 @@ export default function Maintenance({ flag }) {
   return (
     <main className="status-page">
       <header className="status-hero is-slow">
-        <span className="status-icon" aria-hidden="true">!</span>
+        <span className="status-icon" aria-hidden="true">
+          !
+        </span>
         <div>
           <h1>CloverCode is under maintenance</h1>
           <p>{flag?.message || 'We’ll be back soon.'}</p>
         </div>
       </header>
-      <p><Link to="/status">Check service status</Link></p>
+      <p>
+        <Link to="/status">Check service status</Link>
+      </p>
     </main>
   );
 }

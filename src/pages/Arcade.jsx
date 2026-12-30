@@ -23,7 +23,8 @@ function Thumbnail({ projectId }) {
   useEffect(() => {
     if (!projectId) return undefined;
     let active = true;
-    supabase.from('projects')
+    supabase
+      .from('projects')
       .select('thumbnail:code->>thumbnail')
       .eq('id', projectId)
       .eq('is_published', true)
@@ -31,7 +32,9 @@ function Thumbnail({ projectId }) {
       .then(({ data }) => {
         if (active) setSrc(data?.thumbnail ?? null);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [projectId]);
 
   return <ProgramThumbnail src={src} />;
@@ -49,13 +52,24 @@ function ScoreRow({ game, userId, loading }) {
 
   return (
     <tr>
-      <th scope="row"><Link to={`/arcade/${game.id}`}>{game.title}</Link></th>
-      {failed && !board && <td colSpan="2">Scores unavailable <button type="button" onClick={retry}>Retry</button></td>}
+      <th scope="row">
+        <Link to={`/arcade/${game.id}`}>{game.title}</Link>
+      </th>
+      {failed && !board && (
+        <td colSpan="2">
+          Scores unavailable{' '}
+          <button type="button" onClick={retry}>
+            Retry
+          </button>
+        </td>
+      )}
       {!failed && !board && <td colSpan="2">Loading…</td>}
-      {board && <>
-        <td>{board.best ?? 'Not played yet'}</td>
-        <td>{rank ? `#${rank}` : '—'}</td>
-      </>}
+      {board && (
+        <>
+          <td>{board.best ?? 'Not played yet'}</td>
+          <td>{rank ? `#${rank}` : '—'}</td>
+        </>
+      )}
     </tr>
   );
 }
@@ -67,23 +81,34 @@ function ScoreRow({ game, userId, loading }) {
  */
 export default function Arcade() {
   const { session, loading } = useAuth();
-  const userId = session && !session.user.is_anonymous ? session.user.id : undefined;
+  const userId =
+    session && !session.user.is_anonymous ? session.user.id : undefined;
 
   return (
     <main className="arcade">
-      <h1>Arcade <span className="beta-tag">Beta</span></h1>
+      <h1>
+        Arcade <span className="beta-tag">Beta</span>
+      </h1>
 
       <ul className="arcade-games">
-        {games.map(game => (
+        {games.map((game) => (
           <li key={game.id}>
             <article className="project-card">
-              <Link className="project-card-preview" to={`/arcade/${game.id}`} aria-label={`Play ${game.title}`}>
-                {game.cover
-                  ? <ProgramThumbnail src={game.cover} />
-                  : <Thumbnail projectId={game.projectId} />}
+              <Link
+                className="project-card-preview"
+                to={`/arcade/${game.id}`}
+                aria-label={`Play ${game.title}`}
+              >
+                {game.cover ? (
+                  <ProgramThumbnail src={game.cover} />
+                ) : (
+                  <Thumbnail projectId={game.projectId} />
+                )}
               </Link>
               <div className="project-card-details">
-                <h2><Link to={`/arcade/${game.id}`}>{game.title}</Link></h2>
+                <h2>
+                  <Link to={`/arcade/${game.id}`}>{game.title}</Link>
+                </h2>
                 <span className="project-card-author">{game.author}</span>
                 <p className="arcade-description">{game.description}</p>
               </div>
@@ -96,18 +121,31 @@ export default function Arcade() {
         <div className="arcade-card-title">
           <h2 id="arcade-scores-title">Your high scores</h2>
         </div>
-        {!loading && !userId
-          ? <p className="arcade-note"><Link to="/login">Log in</Link> to see your high scores.</p>
-          : (
-            <table className="arcade-table">
-              <thead><tr><th scope="col">Game</th><th scope="col">Best score</th><th scope="col">Rank</th></tr></thead>
-              <tbody>
-                {games.map(game => (
-                  <ScoreRow key={`${game.id}:${userId}`} game={game} userId={userId} loading={loading} />
-                ))}
-              </tbody>
-            </table>
-          )}
+        {!loading && !userId ? (
+          <p className="arcade-note">
+            <Link to="/login">Log in</Link> to see your high scores.
+          </p>
+        ) : (
+          <table className="arcade-table">
+            <thead>
+              <tr>
+                <th scope="col">Game</th>
+                <th scope="col">Best score</th>
+                <th scope="col">Rank</th>
+              </tr>
+            </thead>
+            <tbody>
+              {games.map((game) => (
+                <ScoreRow
+                  key={`${game.id}:${userId}`}
+                  game={game}
+                  userId={userId}
+                  loading={loading}
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
     </main>
   );

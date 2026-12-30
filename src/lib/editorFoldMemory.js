@@ -2,7 +2,13 @@
  * Remembers which code blocks are folded, per file, in this browser.
  * @module lib/editorFoldMemory
  */
-import { foldable, foldedRanges, foldEffect, forceParsing, unfoldEffect } from '@codemirror/language';
+import {
+  foldable,
+  foldedRanges,
+  foldEffect,
+  forceParsing,
+  unfoldEffect,
+} from '@codemirror/language';
 import { ExternalChange } from '@uiw/react-codemirror';
 import { ViewPlugin } from '@codemirror/view';
 
@@ -22,7 +28,11 @@ export function describeFolds(state) {
   }
   const seen = new Map();
   const result = [];
-  for (let number = 1; number <= state.doc.lines && result.length < folded.size; number++) {
+  for (
+    let number = 1;
+    number <= state.doc.lines && result.length < folded.size;
+    number++
+  ) {
     const text = state.doc.line(number).text.trim();
     const occurrence = seen.get(text) ?? 0;
     seen.set(text, occurrence + 1);
@@ -37,7 +47,9 @@ export function describeFolds(state) {
  * @returns {Array} Fold effects for the blocks that can still be found.
  */
 export function restoreFoldEffects(state, saved) {
-  const wanted = new Set(saved.map(([text, occurrence]) => `${occurrence}:${text}`));
+  const wanted = new Set(
+    saved.map(([text, occurrence]) => `${occurrence}:${text}`),
+  );
   const seen = new Map();
   const effects = [];
   for (let number = 1; number <= state.doc.lines; number++) {
@@ -59,7 +71,7 @@ export function restoreFoldEffects(state, saved) {
 export function editorFoldMemory(key) {
   if (!key) return [];
   const storageKey = PREFIX + key;
-  return ViewPlugin.define(view => {
+  return ViewPlugin.define((view) => {
     let restored = false;
     let timer;
     let saveTimer;
@@ -67,7 +79,8 @@ export function editorFoldMemory(key) {
       saveTimer = undefined;
       try {
         const folds = describeFolds(view.state);
-        if (folds.length) localStorage.setItem(storageKey, JSON.stringify(folds));
+        if (folds.length)
+          localStorage.setItem(storageKey, JSON.stringify(folds));
         else localStorage.removeItem(storageKey);
       } catch {
         // storage may be disabled or full
@@ -98,16 +111,25 @@ export function editorFoldMemory(key) {
 
     return {
       update(update) {
-        const replaced = update.transactions.some(tr => tr.annotation(ExternalChange));
+        const replaced = update.transactions.some((tr) =>
+          tr.annotation(ExternalChange),
+        );
         if (replaced || (!restored && update.docChanged)) {
           restored = false;
           schedule();
           return;
         }
         if (!restored) return;
-        const toggled = update.transactions.some(tr =>
-          tr.effects.some(effect => effect.is(foldEffect) || effect.is(unfoldEffect)));
-        if (!toggled && !(update.docChanged && foldedRanges(update.startState).size)) return;
+        const toggled = update.transactions.some((tr) =>
+          tr.effects.some(
+            (effect) => effect.is(foldEffect) || effect.is(unfoldEffect),
+          ),
+        );
+        if (
+          !toggled &&
+          !(update.docChanged && foldedRanges(update.startState).size)
+        )
+          return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(save, 500);
       },

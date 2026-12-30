@@ -32,13 +32,19 @@ ctx.fillText("canvas for custom debugging and visuals.", width/2,50);
 
 //Why bother with vscode jsdoc I will always hate it. Normalizes saved WAT files and guarantees one locked JavaScript entry file.
 export function parseWatProjectFiles(code) {
-  const savedFiles = code?.format === 'multifile' && Array.isArray(code.files) ? code.files : [];
+  const savedFiles =
+    code?.format === 'multifile' && Array.isArray(code.files) ? code.files : [];
   const seen = new Set();
   const files = [];
   let javascriptFile;
 
   for (const file of savedFiles) {
-    if (!file || typeof file.name !== 'string' || typeof file.content !== 'string') continue;
+    if (
+      !file ||
+      typeof file.name !== 'string' ||
+      typeof file.content !== 'string'
+    )
+      continue;
     const normalized = normalizeFileName(file.name);
     if (!normalized.ok) continue;
     const extension = normalized.name.split('.').pop().toLowerCase();
@@ -55,7 +61,10 @@ export function parseWatProjectFiles(code) {
 
   const entry = javascriptFile ?? DEFAULT_WAT_FILES[0];
   if (!files.length) files.push({ ...DEFAULT_WAT_FILES[1] });
-  return { entry: entry.name, files: sortFilesForTabs([entry, ...files], entry.name) };
+  return {
+    entry: entry.name,
+    files: sortFilesForTabs([entry, ...files], entry.name),
+  };
 }
 
 function safeJson(value) {
@@ -64,10 +73,21 @@ function safeJson(value) {
 
 //Creates the sandbox page that links compiled modules and runs the JavaScript entry. I did actually learn my lesson with the whole shader debacle, and I need the world to know!! but wouldn't I feel silly if I broke it in another way.
 export function buildWatPreviewHtml({
-  modules, source = '', error = '', compiling = false, width = 400, height = 400,
+  modules,
+  source = '',
+  error = '',
+  compiling = false,
+  width = 400,
+  height = 400,
 } = {}) {
   const ready = Array.isArray(modules) && !error && !compiling;
-  const payload = safeJson({ modules: modules ?? [], source, error, compiling, ready });
+  const payload = safeJson({
+    modules: modules ?? [],
+    source,
+    error,
+    compiling,
+    ready,
+  });
   return `<!doctype html>
 <html>
 <head>

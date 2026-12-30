@@ -13,6 +13,12 @@ npm install
 npm run dev
 ```
 
+Also run the following to ensure that line authorship (git blame) is correct:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 Create a production build with `npm run build`, preview it with `npm run preview`, and run lint with `npm run lint`.
 
 ## Code documentation

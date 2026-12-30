@@ -4,7 +4,13 @@ import RestartButton from '../CodeEditor/Buttons/RestartButton';
 import buildJs from '../../lib/JSCodeBuilder';
 import useLivePreview from '../../lib/useLivePreview';
 import { arcadeStarter } from './arcadeStarter';
-import { bundleProjectFiles, getStarterContent, isHtmlFile, normalizeFileName, sortFilesForTabs } from '../../lib/projectFiles';
+import {
+  bundleProjectFiles,
+  getStarterContent,
+  isHtmlFile,
+  normalizeFileName,
+  sortFilesForTabs,
+} from '../../lib/projectFiles';
 
 const starterFiles = arcadeStarter;
 
@@ -17,7 +23,13 @@ function HtmlDemo({ active }) {
   const [notice, setNotice] = useState('');
   const [settledFiles, setSettledFiles] = useState(files);
   const previewRef = useRef(null);
-  const liveCode = useMemo(() => ({ format: 'single', source: bundleProjectFiles(settledFiles, previewEntry) }), [settledFiles, previewEntry]);
+  const liveCode = useMemo(
+    () => ({
+      format: 'single',
+      source: bundleProjectFiles(settledFiles, previewEntry),
+    }),
+    [settledFiles, previewEntry],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSettledFiles(files), 350);
@@ -25,9 +37,17 @@ function HtmlDemo({ active }) {
   }, [files]);
 
   useEffect(() => {
-    const navigate = event => {
-      if (!previewRef.current?.isMessageFromPreview(event.source) || event.data?.type !== 'kacl:navigate-file') return;
-      const target = files.find(file => isHtmlFile(file.name) && file.name.toLowerCase() === String(event.data.file).toLowerCase());
+    const navigate = (event) => {
+      if (
+        !previewRef.current?.isMessageFromPreview(event.source) ||
+        event.data?.type !== 'kacl:navigate-file'
+      )
+        return;
+      const target = files.find(
+        (file) =>
+          isHtmlFile(file.name) &&
+          file.name.toLowerCase() === String(event.data.file).toLowerCase(),
+      );
       if (target) setPreviewEntry(target.name);
     };
     window.addEventListener('message', navigate);
@@ -37,31 +57,52 @@ function HtmlDemo({ active }) {
   function checkedName(rawName, oldName) {
     const result = normalizeFileName(rawName);
     if (!result.ok) return result;
-    if (files.some(file => file.name !== oldName && file.name.toLowerCase() === result.name.toLowerCase())) return { ok: false, error: 'A file with that name already exists.' };
+    if (
+      files.some(
+        (file) =>
+          file.name !== oldName &&
+          file.name.toLowerCase() === result.name.toLowerCase(),
+      )
+    )
+      return { ok: false, error: 'A file with that name already exists.' };
     return result;
   }
 
   function addFile(rawName) {
     const result = checkedName(rawName);
     if (!result.ok) return result;
-    setFiles(current => sortFilesForTabs([...current, { name: result.name, content: getStarterContent(result.name) }]));
+    setFiles((current) =>
+      sortFilesForTabs([
+        ...current,
+        { name: result.name, content: getStarterContent(result.name) },
+      ]),
+    );
     setActiveFileName(result.name);
     return result;
   }
 
   function renameFile(oldName, rawName) {
-    if (oldName === 'index.html') return { ok: false, error: 'Keep index.html as your starting page.' };
+    if (oldName === 'index.html')
+      return { ok: false, error: 'Keep index.html as your starting page.' };
     const result = checkedName(rawName, oldName);
     if (!result.ok) return result;
-    setFiles(current => sortFilesForTabs(current.map(file => file.name === oldName ? { ...file, name: result.name } : file)));
+    setFiles((current) =>
+      sortFilesForTabs(
+        current.map((file) =>
+          file.name === oldName ? { ...file, name: result.name } : file,
+        ),
+      ),
+    );
     if (activeFileName === oldName) setActiveFileName(result.name);
-    if (previewEntry === oldName) setPreviewEntry(isHtmlFile(result.name) ? result.name : 'index.html');
+    if (previewEntry === oldName)
+      setPreviewEntry(isHtmlFile(result.name) ? result.name : 'index.html');
     return result;
   }
 
   function deleteFile(name) {
-    if (name === 'index.html') return { ok: false, error: 'Keep index.html as your starting page.' };
-    setFiles(current => current.filter(file => file.name !== name));
+    if (name === 'index.html')
+      return { ok: false, error: 'Keep index.html as your starting page.' };
+    setFiles((current) => current.filter((file) => file.name !== name));
     if (activeFileName === name) setActiveFileName('index.html');
     if (previewEntry === name) setPreviewEntry('index.html');
     return { ok: true };
@@ -73,34 +114,70 @@ function HtmlDemo({ active }) {
     setActiveFileName('index.html');
     setPreviewEntry('index.html');
     setEditorTitle('Pixel studio');
-    setPreviewVersion(value => value + 1);
+    setPreviewVersion((value) => value + 1);
     setNotice('Fresh canvas. Try something new!');
   }
 
-  return <div className="landing-live-workspace">
-    <div className="landing-demo-toolbar"><span>No account needed. Changes here are just for fun.</span><button type="button" className="landing-text-button" onClick={reset}>Reset demo</button></div>
-    <Workspace type="html" data={{
-      matchPreviewHeight: true,
-      allowFullscreen: false,
-      workspaceActive: active,
-      autoRetryPreview: true,
-      editorTitle, setEditorTitle, editorReady: true, files, activeFileName, setActiveFileName,
-      entryFile: 'index.html', previewVersion, previewRef, liveCode, canvasWidth: 420, canvasHeight: 420,
-      addFile, renameFile, deleteFile,
-      updateFileContent: (name, content) => setFiles(current => current.map(file => file.name === name ? { ...file, content } : file)),
-      setSaveProjectError: setNotice, setSaveProjectStatus: setNotice,
-      saveFromShortcut: () => setNotice('This is a temporary playground. Open the full editor to save a program.'),
-    }} />
-    <div className="project-action-bar">
-      <div className="project-action-right">
-        <RestartButton restartProgram={() => {
-          setSettledFiles(files);
-          setPreviewVersion(version => version + 1);
-        }} />
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>No account needed. Changes here are just for fun.</span>
+        <button type="button" className="landing-text-button" onClick={reset}>
+          Reset demo
+        </button>
       </div>
+      <Workspace
+        type="html"
+        data={{
+          matchPreviewHeight: true,
+          allowFullscreen: false,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle,
+          setEditorTitle,
+          editorReady: true,
+          files,
+          activeFileName,
+          setActiveFileName,
+          entryFile: 'index.html',
+          previewVersion,
+          previewRef,
+          liveCode,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          addFile,
+          renameFile,
+          deleteFile,
+          updateFileContent: (name, content) =>
+            setFiles((current) =>
+              current.map((file) =>
+                file.name === name ? { ...file, content } : file,
+              ),
+            ),
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: setNotice,
+          saveFromShortcut: () =>
+            setNotice(
+              'This is a temporary playground. Open the full editor to save a program.',
+            ),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              setSettledFiles(files);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice ||
+          'Tip: select style.css and click a color to try the color picker.'}
+      </p>
     </div>
-    <p className="landing-demo-notice" role="status">{notice || 'Tip: select style.css and click a color to try the color picker.'}</p>
-  </div>;
+  );
 }
 
 const sketches = {
@@ -227,32 +304,109 @@ function SketchDemo({ initialRenderer, active }) {
   const [previewVersion, setPreviewVersion] = useState(0);
   const [renderer, setRenderer] = useState(initialRenderer);
   const [source, setSource] = useState(sketches[initialRenderer]);
-  const [title, setTitle] = useState({ pjs: 'Paddle ball', p5: 'Plant a little garden', ctx2d: 'Neon mountain drive' }[initialRenderer]);
-  const [notice, setNotice] = useState('Play in the preview, or change the code to make it yours.');
+  const [title, setTitle] = useState(
+    {
+      pjs: 'Paddle ball',
+      p5: 'Plant a little garden',
+      ctx2d: 'Neon mountain drive',
+    }[initialRenderer],
+  );
+  const [notice, setNotice] = useState(
+    'Play in the preview, or change the code to make it yours.',
+  );
   const previewRef = useRef(null);
-  const input = useMemo(() => ({
-    editedSource: source, files: starterFiles, projectType: 'js', projectKey: initialRenderer,
-    canvasWidth: 420, canvasHeight: 420, editorTitle: title, jsRenderer: renderer,
-  }), [source, initialRenderer, title, renderer]);
+  const input = useMemo(
+    () => ({
+      editedSource: source,
+      files: starterFiles,
+      projectType: 'js',
+      projectKey: initialRenderer,
+      canvasWidth: 420,
+      canvasHeight: 420,
+      editorTitle: title,
+      jsRenderer: renderer,
+    }),
+    [source, initialRenderer, title, renderer],
+  );
   const [settled, flushPreview] = useLivePreview(input, previewRef);
-  const code = useMemo(() => ({ format: 'single', source: buildJs(420, 420, settled.editorTitle, settled.editedSource, settled.livePlan, settled.jsRenderer) }), [settled]);
-  return <div className="landing-live-workspace">
-    <div className="landing-demo-toolbar"><span>A live sketch you can change.</span><button type="button" className="landing-text-button" onClick={() => { setSource(sketches[renderer]); flushPreview({ ...input, editedSource: sketches[renderer] }); setPreviewVersion(version => version + 1); }}>Reset demo</button></div>
-    <Workspace type="js" data={{ allowFullscreen: false, matchPreviewHeight: true, workspaceActive: active, autoRetryPreview: true, editorTitle: title, setEditorTitle: setTitle, editorReady: true, editedSource: source, setEditedSource: setSource,
-      previewRef, previewVersion, liveCode: code, canvasWidth: 420, canvasHeight: 420, jsRenderer: renderer,
-      changeJsRenderer: next => { setRenderer(next); setSource(sketches[next]); flushPreview({ ...input, editedSource: sketches[next], jsRenderer: next }); },
-      setSaveProjectError: setNotice, setSaveProjectStatus: () => {}, saveFromShortcut: () => setNotice('Open the full editor to save your sketch.'),
-    }} />
-    <div className="project-action-bar">
-      <div className="project-action-right">
-        <RestartButton restartProgram={() => {
-          flushPreview(input);
-          setPreviewVersion(version => version + 1);
-        }} />
+  const code = useMemo(
+    () => ({
+      format: 'single',
+      source: buildJs(
+        420,
+        420,
+        settled.editorTitle,
+        settled.editedSource,
+        settled.livePlan,
+        settled.jsRenderer,
+      ),
+    }),
+    [settled],
+  );
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>A live sketch you can change.</span>
+        <button
+          type="button"
+          className="landing-text-button"
+          onClick={() => {
+            setSource(sketches[renderer]);
+            flushPreview({ ...input, editedSource: sketches[renderer] });
+            setPreviewVersion((version) => version + 1);
+          }}
+        >
+          Reset demo
+        </button>
       </div>
+      <Workspace
+        type="js"
+        data={{
+          allowFullscreen: false,
+          matchPreviewHeight: true,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle: title,
+          setEditorTitle: setTitle,
+          editorReady: true,
+          editedSource: source,
+          setEditedSource: setSource,
+          previewRef,
+          previewVersion,
+          liveCode: code,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          jsRenderer: renderer,
+          changeJsRenderer: (next) => {
+            setRenderer(next);
+            setSource(sketches[next]);
+            flushPreview({
+              ...input,
+              editedSource: sketches[next],
+              jsRenderer: next,
+            });
+          },
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: () => {},
+          saveFromShortcut: () =>
+            setNotice('Open the full editor to save your sketch.'),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              flushPreview(input);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice}
+      </p>
     </div>
-    <p className="landing-demo-notice" role="status">{notice}</p>
-  </div>;
+  );
 }
 
 export default function LiveEditor() {
@@ -261,25 +415,61 @@ export default function LiveEditor() {
 
   useEffect(() => {
     // Let HTML paint first, then warm every runtime without waiting for a click.
-    const timers = ['pjs', 'p5', 'ctx2d'].map((id, index) => window.setTimeout(() => {
-      setPreloaded(current => current.includes(id) ? current : [...current, id]);
-    }, 200 * (index + 1)));
-    return () => timers.forEach(timer => window.clearTimeout(timer));
+    const timers = ['pjs', 'p5', 'ctx2d'].map((id, index) =>
+      window.setTimeout(
+        () => {
+          setPreloaded((current) =>
+            current.includes(id) ? current : [...current, id],
+          );
+        },
+        200 * (index + 1),
+      ),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
   function selectType(id) {
-    setPreloaded(current => current.includes(id) ? current : [...current, id]);
+    setPreloaded((current) =>
+      current.includes(id) ? current : [...current, id],
+    );
     setType(id);
   }
 
-  return <>
-    <div className="playground-types" aria-label="Example code type">
-      {[['html', 'HTML / CSS / JS'], ['pjs', 'Processing.js'], ['p5', 'p5.js'], ['ctx2d', 'Canvas 2D']].map(([id, label]) => <button type="button" key={id} aria-pressed={type === id} onClick={() => selectType(id)}>{label}</button>)}
-    </div>
-    <div className="playground-demo-panels">
-      {preloaded.map(id => <div key={id} className={`playground-demo-panel${type === id ? ' is-active' : ''}`} aria-hidden={type !== id} inert={type !== id}>
-        {id === 'html' ? <HtmlDemo active={type === id} /> : <SketchDemo initialRenderer={id} active={type === id} />}
-      </div>)}
-    </div>
-  </>;
+  return (
+    <>
+      <div className="playground-types" aria-label="Example code type">
+        {[
+          ['html', 'HTML / CSS / JS'],
+          ['pjs', 'Processing.js'],
+          ['p5', 'p5.js'],
+          ['ctx2d', 'Canvas 2D'],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            aria-pressed={type === id}
+            onClick={() => selectType(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="playground-demo-panels">
+        {preloaded.map((id) => (
+          <div
+            key={id}
+            className={`playground-demo-panel${type === id ? ' is-active' : ''}`}
+            aria-hidden={type !== id}
+            inert={type !== id}
+          >
+            {id === 'html' ? (
+              <HtmlDemo active={type === id} />
+            ) : (
+              <SketchDemo initialRenderer={id} active={type === id} />
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
 }

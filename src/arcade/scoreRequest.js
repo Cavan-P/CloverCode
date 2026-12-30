@@ -8,7 +8,11 @@ export async function scoreRequest(url, { signal, headers = {} } = {}) {
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
       const response = await fetch(url, {
-        signal: controller.signal, headers, cache: 'no-store', redirect: 'error', mode: 'cors',
+        signal: controller.signal,
+        headers,
+        cache: 'no-store',
+        redirect: 'error',
+        mode: 'cors',
       });
       if (!response.ok) {
         const error = new Error(`Scores unavailable (${response.status}).`);
@@ -19,12 +23,16 @@ export async function scoreRequest(url, { signal, headers = {} } = {}) {
       return board;
     } catch (error) {
       signal?.throwIfAborted();
-      if (attempt >= 2 || (error.status && error.status < 500 && error.status !== 429)) throw error;
+      if (
+        attempt >= 2 ||
+        (error.status && error.status < 500 && error.status !== 429)
+      )
+        throw error;
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
     }
-    await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
   }
 }
 
