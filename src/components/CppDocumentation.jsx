@@ -1,0 +1,86 @@
+import { Link } from 'react-router-dom';
+import '../styles/documentation.css';
+
+const code = (snippet) => (
+  <pre className="docs-code-block" data-language="cpp">
+    <code>{snippet}</code>
+  </pre>
+);
+
+/** C++ reference for CloverCode projects. */
+export default function CppDocumentation() {
+  return (
+    <article className="processing-docs" aria-label="C++ documentation">
+      <header className="docs-header">
+        <div>
+          <h2>C++</h2>
+        </div>
+        <Link to="/new/cpp" className="button-secondary">
+          New C++ program
+        </Link>
+      </header>
+
+      <p className="docs-lede">
+        Write console programs in C++20. Clang compiles them in your browser, so
+        the first run downloads the compiler and takes longer.
+      </p>
+
+      <section className="docs-category">
+        <h3>Running a program</h3>
+        <p>
+          Press Run to compile and start your program. Press Stop to end it.
+          Compile errors are listed under the input box and underlined in the
+          editor.
+        </p>
+      </section>
+
+      <section className="docs-category">
+        <h3>Input and output</h3>
+        <p>
+          Type everything your program will read into the input box before you
+          press Run.
+        </p>
+        {code(`#include <iostream>
+#include <string>
+
+int main() {
+    std::string name;
+    while (std::getline(std::cin, name)) {
+        std::cout << "Hello, " << name << "\\n";
+    }
+}`)}
+      </section>
+
+      <section className="docs-category">
+        <h3>Several files</h3>
+        <p>
+          Every .cpp, .cc and .cxx file is compiled and linked together. Put
+          shared declarations in a header and include it.
+        </p>
+        {code(`// math.h
+int square(int n);
+
+// math.cpp
+#include "math.h"
+int square(int n) { return n * n; }
+
+// main.cpp
+#include <iostream>
+#include "math.h"
+int main() { std::cout << square(7) << "\\n"; }`)}
+      </section>
+
+      <section className="docs-category">
+        <h3>Limits</h3>
+        <ul>
+          <li>Exceptions (try, catch and throw) are not available.</li>
+          <li>Programs cannot open files, use the network or draw graphics.</li>
+          <li>Threads are not supported.</li>
+          <li>
+            A run stops after 10 seconds or about 100,000 bytes of output.
+          </li>
+        </ul>
+      </section>
+    </article>
+  );
+}

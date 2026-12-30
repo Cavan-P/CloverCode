@@ -18,7 +18,7 @@ const ENDINGS = {
  * @function CppOutput
  * @memberof module:components/CodeEditor/CppOutput~
  */
-export default function CppOutput({ files }) {
+export default function CppOutput({ files, onDiagnostics }) {
   const runner = useRef(null);
   const [stdin, setStdin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,7 @@ export default function CppOutput({ files }) {
     runner.current ??= createCppRunner();
     setBusy(true);
     setDiagnostics('');
+    onDiagnostics?.('');
     setOutput('');
 
     // Shown in batches, so a fast-printing loop doesn't freeze the page.
@@ -64,6 +65,7 @@ export default function CppOutput({ files }) {
     setDiagnostics(
       [result.diagnostics, result.error].filter(Boolean).join('\n'),
     );
+    onDiagnostics?.(result.diagnostics);
     setStatus(
       ENDINGS[result.status] ?? `Finished with exit code ${result.exitCode}.`,
     );

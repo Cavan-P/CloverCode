@@ -12,6 +12,8 @@ import {
 } from 'react';
 import CodeMirror from './SourceEditor';
 import SandboxPreview from '../SandboxPreview';
+import { setDiagnostics } from '@codemirror/lint';
+import { cppDiagnostics } from '../../lib/cppDiagnostics';
 import CppOutput from './CppOutput';
 import ConsolePanel from './ConsolePanel';
 import { cpp } from '@codemirror/lang-cpp';
@@ -153,6 +155,8 @@ export default function Workspace({ type, data, children }) {
   const [indentSize, setIndentSize] = useState(savedIndentSize);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
+  const [editorView, setEditorView] = useState(null);
+  const [compilerOutput, setCompilerOutput] = useState('');
   const workspaceId = useId();
   const titleId = `${workspaceId}-title`;
   const workspaceActive = data.workspaceActive ?? true;
@@ -509,6 +513,16 @@ export default function Workspace({ type, data, children }) {
     .join(' ');
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
+  useEffect(() => {
+    if (type !== 'cpp' || !editorView) return;
+    const { state } = editorView;
+    editorView.dispatch(
+      setDiagnostics(
+        state,
+        cppDiagnostics(compilerOutput, activeName, state.doc),
+      ),
+    );
+  }, [type, editorView, compilerOutput, activeName]);
   const saveFromShortcut = data.saveFromShortcut;
   const saveKeymap = useMemo(
     () =>
@@ -1435,6 +1449,7 @@ export default function Workspace({ type, data, children }) {
             theme={editorSyntaxThemes[editorTheme]}
             editable={editorReady}
             onCreateEditor={(view) => {
+              setEditorView(view);
               const { open, query } = finderRef.current;
               if (query) view.dispatch({ effects: setSearchQuery.of(query) });
               if (open) openSearchPanel(view);
@@ -1598,7 +1613,7 @@ export default function Workspace({ type, data, children }) {
             </div>
           </div>
           {type === 'cpp' ? (
-            <CppOutput files={data.files} />
+            <CppOutput files={data.files} onDiagnostics={setCompilerOutput} />
           ) : (
             <div
               className="preview-frame preview-frame-canvas"
