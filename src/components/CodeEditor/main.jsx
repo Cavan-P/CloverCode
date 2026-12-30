@@ -771,10 +771,6 @@ export default function CodeEditor({
     }
     setSaveSignInOpen(false);
     if (saveInProgress.current || savingProject) return;
-    if (isCppMode) {
-      setSaveProjectError('Saving C++ projects is not available yet.');
-      return;
-    }
     saveInProgress.current = true;
     try {
       await saveProgram({
