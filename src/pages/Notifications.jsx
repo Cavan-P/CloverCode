@@ -7,12 +7,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
-import { contentId, contentPages, contentRequest } from '../lib/content-api';
+import { contentId, contentRequest } from '../lib/content-api';
 import { loadNotificationSources, markUnreadNotificationSources } from '../lib/notification-compat';
 import ModMessage from '../components/ModMessage'
 import timeAgo from '../lib/timeAgo'
 import { projectDiscussionLink } from '../lib/discussionLinks';
 import NotificationsLoading from '../components/NotificationsLoading';
+
+const NOTIFICATION_PAGE_SIZE = 20;
 
 /**
  * Lists notifications from both stores.
@@ -32,6 +34,30 @@ export default function Notifications() {
   const [modMessageOpen, setModMessageOpen] = useState(false);
   const userId = session?.user.id;
   const panelRef = useRef(null);
+  const listRef = useRef(null);
+  const moreRef = useRef(null);
+  const [pageRequest, setPageRequest] = useState(null);
+  const visibleLimit = pageRequest?.userId === userId ? pageRequest.limit : NOTIFICATION_PAGE_SIZE;
+  const pageAttempt = pageRequest?.userId === userId ? pageRequest.attempt : 0;
+  const [pageResult, setPageResult] = useState(null);
+  const loadingPage = loadedForUser !== userId || pageResult?.userId !== userId
+    || pageResult.limit !== visibleLimit || pageResult.attempt !== pageAttempt;
+  const hasMore = pageResult?.userId === userId && pageResult.hasMore;
+  const loadMore = useCallback(() => {
+    if (loadingPage || !hasMore) return;
+    setPageRequest({ userId, limit: pageResult.failed ? visibleLimit : visibleLimit + NOTIFICATION_PAGE_SIZE,
+      attempt: pageAttempt + 1 });
+  }, [loadingPage, hasMore, userId, pageResult, visibleLimit, pageAttempt]);
+
+  useEffect(() => {
+    if (loadingPage || !hasMore || pageResult?.failed || !moreRef.current || !listRef.current
+      || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { root: listRef.current, rootMargin: '150px' });
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [loadingPage, hasMore, pageResult, loadMore]);
   /**
    * Returns to the page behind the panel.
    * @function closeNotifications
@@ -69,6 +95,8 @@ export default function Notifications() {
   }, [closeNotifications]);
   useEffect(() => {
     let active = true;
+    let inFlight = false;
+    const controller = new AbortController();
     if (authLoading || !userId) return () => { active = false; };
 
     /**
@@ -77,17 +105,40 @@ export default function Notifications() {
      * @memberof module:pages/Notifications~
      */
     async function loadNotifications() {
+      if (inFlight) return;
+      inFlight = true;
       try {
+        let freshHasMore = false;
+        let legacyHasMore = false;
+        const loadFreshPage = async () => {
+          const items = [];
+          const seen = new Set();
+          let cursor = null;
+          do {
+            const query = new URLSearchParams({ limit: String(NOTIFICATION_PAGE_SIZE) });
+            if (cursor) query.set('cursor', cursor);
+            const page = await contentRequest(`/api/v2/me/notifications?${query}`, { session, signal: controller.signal });
+            items.push(...page.items);
+            cursor = page.nextCursor;
+            if (cursor && seen.has(cursor)) throw new Error('Notification paging did not advance.');
+            seen.add(cursor);
+          } while (cursor && items.length < visibleLimit);
+          freshHasMore = Boolean(cursor);
+          return items;
+        };
         const legacyCombined = Promise.all([supabase.from('project_notifications')
             .select('id,actor_id,project_id,comment_id,profile_post_id,notification_type,created_at,read_at')
             .eq('recipient_id', userId)
-            .order('created_at', { ascending: false }).limit(100),
+            .order('created_at', { ascending: false }).order('id', { ascending: false })
+            .range(0, visibleLimit - 1).abortSignal(controller.signal),
              supabase.from('mod_notifications')
                 .select('*')
                 .eq('recipient_id', userId)
-                .order('created_at', { ascending: false }).limit(100)
+                .order('created_at', { ascending: false }).order('id', { ascending: false })
+                .range(0, visibleLimit - 1).abortSignal(controller.signal)
             ])
             .then(([projectNotifs, modNotifs]) => {
+                legacyHasMore = projectNotifs.data?.length === visibleLimit || modNotifs.data?.length === visibleLimit;
                 return { data: [
                   ...(projectNotifs.data ?? []),
                   ...(modNotifs.data ?? []).map(notif => ({
@@ -101,7 +152,7 @@ export default function Notifications() {
             });
         const { legacy: data, fresh, warning } = await loadNotificationSources(
           legacyCombined,
-          contentPages('/api/v2/me/notifications', session),
+          loadFreshPage(),
         );
 
         const rows = [...(data ?? []).map(row => ({ ...row, source: 'legacy' })),
@@ -112,7 +163,9 @@ export default function Notifications() {
             read_at: row.readAt, commentExcerpt: row.commentExcerpt,
             commentCategory: row.commentCategory,
             profilePostExcerpt: row.profilePostExcerpt, source: 'v2',
-          }))].sort((a, b) => b.created_at.localeCompare(a.created_at));
+          }))].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+        const moreAvailable = legacyHasMore || freshHasMore || rows.length > visibleLimit;
+        rows.splice(visibleLimit);
         const actorIds = [...new Set(rows.map(item => item.actor_id))];
         const projectIds = [...new Set(rows.map(item => item.project_id).filter(Boolean))];
         const commentIds = [...new Set(rows.filter(item => item.source === 'legacy')
@@ -167,15 +220,24 @@ export default function Notifications() {
         }));
 
         if (!active) return;
-        setNotifications(enriched);
-        setAcceptedProjectIds(acceptedIds);
+        setNotifications(current => {
+          if (!warning) return enriched;
+          const merged = new Map(current.map(item => [`${item.source}:${item.id}`, item]));
+          for (const item of enriched) merged.set(`${item.source}:${item.id}`, item);
+          return [...merged.values()].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+            .slice(0, visibleLimit);
+        });
+        setAcceptedProjectIds(current => warning ? [...new Set([...current, ...acceptedIds])] : acceptedIds);
         setError(warning);
         setLoadedForUser(userId);
+        setPageResult({ userId, limit: visibleLimit, attempt: pageAttempt, hasMore: moreAvailable || Boolean(warning), failed: Boolean(warning) });
       } catch (queryError) {
         if (!active) return;
         setError(queryError instanceof Error ? queryError.message : String(queryError));
-        setNotifications([]);
         setLoadedForUser(userId);
+        setPageResult({ userId, limit: visibleLimit, attempt: pageAttempt, hasMore: true, failed: true });
+      } finally {
+        inFlight = false;
       }
     }
 
@@ -183,9 +245,10 @@ export default function Notifications() {
     const intervalId = window.setInterval(loadNotifications, 30000);
     return () => {
       active = false;
+      controller.abort();
       window.clearInterval(intervalId);
     };
-  }, [authLoading, userId, session]);
+  }, [authLoading, userId, session, visibleLimit, pageAttempt]);
 
   /**
    * Marks a notification read and opens its page in a new tab.
@@ -368,7 +431,7 @@ export default function Notifications() {
         {error && <p className="discussion-error" role="alert">{error}</p>}
         {notifications.length === 0 && !error
           ? <p className="notifications-empty">You’re all caught up.</p>
-          : <ul className="notification-list">
+          : <ul className="notification-list" ref={listRef}>
               {notifications.map(notification => {
                 const isModerator = notification.notification_type === 'mod_message';
                 const actor = notification.actor;
@@ -395,7 +458,7 @@ export default function Notifications() {
                             : 'commented on'
 
                 return (
-                  <li className={`notification-item${notification.read_at ? '' : ' is-unread'}`} key={notification.id}>
+                  <li className={`notification-item${notification.read_at ? '' : ' is-unread'}`} key={`${notification.source}:${notification.id}`}>
                     <button className="notification-open" onClick={() => void openNotification(notification)}>
                       <ProfileAvatar avatarUrl={actor?.avatar_url} size="small" />
                       <span className="notification-copy">
@@ -441,6 +504,11 @@ export default function Notifications() {
                   </li>
                 );
               })}
+              {(hasMore || loadingPage) && <li className="notification-pagination" ref={moreRef}>
+                <button type="button" onClick={loadMore} disabled={loadingPage}>
+                  {loadingPage ? 'Loading notifications…' : pageResult?.failed ? 'Retry loading notifications' : 'Load older notifications'}
+                </button>
+              </li>}
             </ul>}
       </section>
       {modMessageOpen && <ModMessage message={modMessage} setModMessageOpen={setModMessageOpen} />}

@@ -10,7 +10,7 @@
 .profile-overview .profile-bio { margin-top: 6px; line-height: 1.5; max-height: 120px; overflow-y: auto; }
 .profile-overview .profile-subscribing { gap: 8px; margin-top: 12px; }
 .profile-overview .profile-subscribing .button-secondary:not(#_):not(#_) { min-height: 34px; padding: 6px 10px; font-size: 12px; }
-.profile-overview .profile-subscription-pill { height: 36px; }
+.profile-overview .profile-subscription-pill { height: 36px; padding: 0; gap: 0; }
 .profile-overview .profile-subscribers { font-size: 12px; min-height: 28px; padding: 0 6px; }
 .profile-overview > .profile-updates { margin-top: 0; padding: 16px; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .profile-overview .profile-updates h2 { font-size: 16px; margin-bottom: 10px; }
@@ -161,6 +161,16 @@
   border-radius: 18px;
   font-size: 13px;
   white-space: nowrap;
+}
+
+.profile-overview .profile-subscription-pill .profile-subscribe:not(#_):not(#_) {
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  border-radius: 999px;
+  border: 0;
+  box-shadow: none;
+  transform: none;
 }
 
 .profile-subscribing .report-user:not(#_):not(#_) {
