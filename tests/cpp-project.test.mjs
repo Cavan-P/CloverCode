@@ -4,26 +4,22 @@ import { compileCpp } from '../src/lib/cppCompiler.js';
 import { runWasi } from '../src/lib/runWasi.js';
 import { DEFAULT_CPP_FILES } from '../src/lib/cppProject.js';
 
-test('the starter ball compiles cleanly and can be dragged', async () => {
+test('the starter circles compile cleanly, fall and stay inside', async () => {
   const result = await compileCpp(DEFAULT_CPP_FILES);
   assert.ok(result.ok, result.diagnostics);
   assert.equal(result.diagnostics, '');
 
-  // Grab the ball where it starts, drag it to the middle, and hold it there.
-  const mouse = { x: 200, y: 80, down: false };
-  const positions = [];
-  let frames = 0;
+  const drawn = [];
   await runWasi(result.wasm, {
-    mouse,
-    onFrame: (commands) => positions.push(commands.at(-1).slice(1, 3)),
+    onFrame: (commands) =>
+      drawn.push(commands.filter(([name]) => name === 'circle')),
     onTick: () => {
-      frames += 1;
-      if (frames === 1) Object.assign(mouse, { x: 203, y: 83, down: true });
-      if (frames === 3) Object.assign(mouse, { x: 100, y: 200 });
-      if (frames === 8) throw new Error('enough');
+      if (drawn.length >= 300) throw new Error('enough');
     },
   });
-  // The highlight sits up and left of the ball, which keeps the grab offset.
-  const [x, y] = positions.at(-1);
-  assert.ok(Math.abs(x - 86) < 15 && Math.abs(y - 185) < 15, `${x}, ${y}`);
+  assert.ok(drawn.every((circles) => circles.length === 4));
+  assert.ok(drawn.at(-1)[0][2] > drawn[0][0][2], 'the first circle fell');
+  for (const [, x, y] of drawn.flat()) {
+    assert.ok(x >= 30 && x <= 370 && y <= 370, `${x}, ${y}`);
+  }
 });

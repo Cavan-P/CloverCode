@@ -1,7 +1,4 @@
 .cpp-output {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -53,15 +50,21 @@
 .cpp-output .cpp-diagnostics {
   border-color: #cf222e;
 }
-.cpp-output canvas {
-  flex-shrink: 0;
+.cpp-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+.cpp-screen canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 400px;
-  height: auto;
-  align-self: center;
+  height: 100%;
+  object-fit: contain;
   touch-action: none;
   cursor: grab;
 }
-.cpp-output canvas:active {
+.cpp-screen canvas:active {
   cursor: grabbing;
 }

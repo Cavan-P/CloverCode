@@ -12,80 +12,60 @@ export const DEFAULT_CPP_FILES = [
     content: `#include <cmath>
 #include "clover.h"
 
-const double radius = 32, gravity = 0.5, bounce = 0.82;
-double x = 200, y = 80, vx = 3, vy = 0;
-double grabX = 0, grabY = 0;
-bool held = false, wasDown = false;
+struct Ball {
+    double x, y, vx, vy;
+    unsigned color;
+};
 
-const int trail = 10;
-double pastX[trail], pastY[trail];
+const double r = 30;
+Ball balls[] = {
+    {80, 60, 2, 0, clover::color::red},
+    {200, 120, -3, 0, clover::color::green},
+    {320, 40, 1, 0, clover::color::blue},
+    {140, 220, 3, 0, clover::color::yellow},
+};
 
-// Keeps the ball inside one pair of walls, losing some speed on each hit.
-void collide(double& position, double& speed) {
-    const double low = radius, high = clover::width - radius;
-    if (position < low || position > high) {
-        position = position < low ? low : high;
-        speed *= -bounce;
-    }
+// Pushes two overlapping balls apart and swaps their speed along the hit.
+void collide(Ball& a, Ball& b) {
+    double dx = b.x - a.x, dy = b.y - a.y;
+    double distance = std::hypot(dx, dy);
+    if (distance >= 2 * r || distance == 0) return;
+    dx /= distance;
+    dy /= distance;
+    const double overlap = (2 * r - distance) / 2;
+    a.x -= dx * overlap;
+    a.y -= dy * overlap;
+    b.x += dx * overlap;
+    b.y += dy * overlap;
+    const double speed = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy;
+    if (speed <= 0) return;
+    a.vx -= speed * dx;
+    a.vy -= speed * dy;
+    b.vx += speed * dx;
+    b.vy += speed * dy;
 }
 
 void frame() {
-    const double mouseX = clover::mouse_x(), mouseY = clover::mouse_y();
-    const bool down = clover::mouse_down();
-
-    if (down && !wasDown && std::hypot(mouseX - x, mouseY - y) < radius + 8) {
-        held = true;
-        grabX = x - mouseX;
-        grabY = y - mouseY;
-        vx = vy = 0;
+    for (Ball& b : balls) {
+        b.vy += 0.4;  // gravity
+        b.x += b.vx;
+        b.y += b.vy;
     }
-    if (!down) held = false;
-    wasDown = down;
-
-    if (held) {
-        const double oldX = x, oldY = y;
-        x = std::fmin(std::fmax(mouseX + grabX, radius), clover::width - radius);
-        y = std::fmin(std::fmax(mouseY + grabY, radius), clover::height - radius);
-        // Remember how fast it moves, so letting go throws it.
-        vx = 0.5 * vx + 0.5 * (x - oldX);
-        vy = 0.5 * vy + 0.5 * (y - oldY);
-    } else {
-        vy += gravity;
-        vx *= 0.995;
-        x += vx;
-        y += vy;
-        collide(x, vx);
-        collide(y, vy);
-        if (y >= clover::height - radius) {
-            vx *= 0.98;                              // floor friction
-            if (std::fabs(vy) < gravity * 2) vy = 0; // come to rest
-        }
-    }
-
-    for (int i = trail - 1; i > 0; i--) {
-        pastX[i] = pastX[i - 1];
-        pastY[i] = pastY[i - 1];
-    }
-    pastX[0] = x;
-    pastY[0] = y;
+    for (Ball& a : balls)
+        for (Ball& b : balls)
+            if (&a < &b) collide(a, b);
 
     clover::clear(0x10231a);
-    // The shadow shrinks as the ball rises.
-    const double shadow = radius * (0.3 + 0.7 * y / clover::height);
-    clover::line(x - shadow, 396, x + shadow, 396, 0x06120c, 6);
-    for (int i = trail - 1; i > 0; i--) {
-        clover::circle(pastX[i], pastY[i], radius * (1 - 0.07 * i), 0x1f5c39);
+    for (Ball& b : balls) {
+        // Bounce off the walls and floor.
+        if (b.x < r) b.x = r, b.vx = std::fabs(b.vx);
+        if (b.x > clover::width - r) b.x = clover::width - r, b.vx = -std::fabs(b.vx);
+        if (b.y > clover::height - r) b.y = clover::height - r, b.vy = -std::fabs(b.vy) * 0.9;
+        clover::circle(b.x, b.y, r, b.color);
     }
-    clover::circle(x, y, radius, 0x22c55e);
-    clover::circle(x - 3, y - 3, radius * 0.82, clover::color::green);
-    clover::circle(x - 11, y - 12, radius * 0.2, 0xdcfce7);
 }
 
 int main() {
-    for (int i = 0; i < trail; i++) {
-        pastX[i] = x;
-        pastY[i] = y;
-    }
     clover::animate(frame);
 }
 `,

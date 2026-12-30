@@ -572,6 +572,8 @@ export default function Workspace({ type, data, children }) {
   );
 
   const hasConsole = type !== 'cpp' && type !== 'shader';
+  // C++ puts its compiler controls here, where other projects have the console.
+  const [cppDock, setCppDock] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -1532,7 +1534,11 @@ export default function Workspace({ type, data, children }) {
             </div>
           </div>
           {type === 'cpp' ? (
-            <CppOutput files={data.files} onDiagnostics={setCompilerOutput} />
+            <CppOutput
+              files={data.files}
+              dock={cppDock}
+              onDiagnostics={setCompilerOutput}
+            />
           ) : (
             <div
               className="preview-frame preview-frame-canvas"
@@ -1592,6 +1598,13 @@ export default function Workspace({ type, data, children }) {
           )}
         </section>
       </section>
+      {type === 'cpp' && (
+        <section
+          ref={setCppDock}
+          className="workspace-panel console-panel cpp-dock"
+          aria-label="Compiler"
+        />
+      )}
       {hasConsole && (
         <ConsolePanel
           ref={consoleRef}
