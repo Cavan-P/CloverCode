@@ -50,7 +50,7 @@ export default function DocumentationSections({ initialSection, sectionId, entry
           }}>{item.label}</button>
       ))}
     </nav>}
-    
+
     {SectionDocumentation ? <SectionDocumentation entryId={entryId} /> : (
     <section className="processing-docs" aria-label={`${section.label} documentation`}>
         <h2>{section.label}</h2>
