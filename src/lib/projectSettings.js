@@ -50,7 +50,7 @@ export async function saveProjectSettings(client, project, session, settings) {
     .update(update)
     .eq('id', project.id)
     .eq('author_id', session.user.id)
-    .select('id,title,is_published,is_hidden,tags,updated_at')
+    .select('id,title,is_published,is_hidden,tags,created_at,updated_at')
     .maybeSingle();
 
   if (error) throw new Error(error.message);
