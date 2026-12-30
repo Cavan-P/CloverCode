@@ -17,7 +17,9 @@ const BUDDY_IMAGE = null;
  * @function ConsolePanel
  * @memberof module:components/CodeEditor/ConsolePanel~
  */
-const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCommand }, ref) {
+const ConsolePanel = forwardRef(function ConsolePanel({
+  lintSource, onJump, onCommand, showProblems = true, showHelp = true,
+}, ref) {
   const [command, setCommand] = useState('');
   const history = useRef({ items: [], index: 0 });
   const [tab, setTab] = useState('console');
@@ -59,7 +61,8 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
 
   // Runs even while closed, so the problem count in the bar stays current.
   useEffect(() => {
-    if (lintSource === null) return undefined;
+    //Seems like an alright system to me.
+    if (!showProblems || lintSource === null) return undefined;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
@@ -82,11 +85,15 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [lintSource]);
+  }, [lintSource, showProblems]);
 
-  const problems = useMemo(() => (lintSource === null ? [] : lint?.errors ?? []), [lint, lintSource]);
+  const problems = useMemo(
+    () => (!showProblems || lintSource === null ? [] : lint?.errors ?? []),
+    [lint, lintSource, showProblems],
+  );
   let lintRows;
-  if (lintSource === null) lintRows = <li>Open a .js file to check it.</li>;
+  if (!showProblems) lintRows = null;
+  else if (lintSource === null) lintRows = <li>Open a .js file to check it.</li>;
   else if (!lint) lintRows = <li>Checking…</li>;
   else if (lint.failed) lintRows = <li>JSHint could not be loaded.</li>;
   else if (!problems.length) lintRows = <li>No problems found.</li>;
@@ -159,11 +166,11 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
           {errors > 0 && <span className="console-badge is-error" title="Errors">✕ {errors}</span>}
           {warnings > 0 && <span className="console-badge is-warn" title="Warnings">⚠ {warnings}</span>}
         </button>
-        <button type="button" className="console-tab" aria-expanded={open && tab === 'lint'} onClick={() => toggle('lint')}>
+        {showProblems && <button type="button" className="console-tab" aria-expanded={open && tab === 'lint'} onClick={() => toggle('lint')}>
           Problems
           {problems.length > 0 && <span className="console-badge">{problems.length}</span>}
-        </button>
-        {tip && (
+        </button>}
+        {showHelp && tip && (
           <button type="button" className="console-tab buddy-button" aria-expanded={open && tab === 'buddy'} onClick={() => toggle('buddy')}>
             {face}Need help?
           </button>
