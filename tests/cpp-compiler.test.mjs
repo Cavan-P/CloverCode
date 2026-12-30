@@ -62,3 +62,14 @@ test('reports a crash instead of throwing', async () => {
   assert.equal(run.exitCode, 1);
   assert.ok(run.error);
 });
+
+test('draws with clover.h', async () => {
+  const wasm = await build(`
+    #include "clover.h"
+    int main() {
+      clover::triangle(0, 0, 10, 0, 5, 8, clover::color::red);
+    }`);
+  const frames = [];
+  await runWasi(wasm, { onFrame: (commands) => frames.push(...commands) });
+  assert.deepEqual(frames, [['triangle', 0, 0, 10, 0, 5, 8, 0xef4444]]);
+});

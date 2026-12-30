@@ -75,8 +75,9 @@ int main() { std::cout << square(7) << "\\n"; }`)}
         <h3>Graphics</h3>
         <p>
           Include clover.h to draw on a 400 by 400 canvas with clear, rect,
-          circle, line and text. Call present to show a frame. Animations stop
-          at the 10 second limit, and there is no keyboard or mouse input.
+          circle, triangle, line and text. Colors such as clover::color::red are
+          built in. Call present to show a frame. Animations can run for about a
+          minute, and there is no keyboard or mouse input.
         </p>
         {code(`#include "clover.h"
 

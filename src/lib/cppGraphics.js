@@ -24,10 +24,16 @@ CLOVER_IMPORT("rect") void rect(double x, double y, double w, double h, unsigned
 CLOVER_IMPORT("circle") void circle(double x, double y, double r, unsigned color);
 CLOVER_IMPORT("line") void line(double x1, double y1, double x2, double y2, double width, unsigned color);
 CLOVER_IMPORT("text") void text(double x, double y, const char* s, unsigned length, double size, unsigned color);
+CLOVER_IMPORT("triangle") void triangle(double x1, double y1, double x2, double y2, double x3, double y3, unsigned color);
 CLOVER_IMPORT("present") void present(double ms);
 }
 
 // Colors are 0xRRGGBB. The canvas is 400 by 400, with (0, 0) at the top left.
+constexpr double width = 400, height = 400;
+namespace color {
+constexpr unsigned black = 0x000000, white = 0xffffff, red = 0xef4444, orange = 0xf97316,
+    yellow = 0xfacc15, green = 0x4ade80, blue = 0x3b82f6, purple = 0xa855f7;
+}
 inline void clear(unsigned color = 0x000000) { detail::clear(color); }
 inline void rect(double x, double y, double w, double h, unsigned color = 0xffffff) {
     detail::rect(x, y, w, h, color);
@@ -40,6 +46,10 @@ inline void line(double x1, double y1, double x2, double y2, unsigned color = 0x
 }
 inline void text(double x, double y, const char* s, unsigned color = 0xffffff, double size = 16) {
     detail::text(x, y, s, std::strlen(s), size, color);
+}
+inline void triangle(double x1, double y1, double x2, double y2, double x3, double y3,
+                     unsigned color = 0xffffff) {
+    detail::triangle(x1, y1, x2, y2, x3, y3, color);
 }
 // Shows what you drew, then waits (up to 1000 ms).
 inline void present(double ms = 16) { detail::present(ms); }
@@ -77,6 +87,7 @@ export function createGraphics(memory, onFrame) {
     rect: (...args) => add(['rect', ...args]),
     circle: (...args) => add(['circle', ...args]),
     line: (...args) => add(['line', ...args]),
+    triangle: (...args) => add(['triangle', ...args]),
     text: (x, y, pointer, length, size, color) => {
       const bytes = new Uint8Array(
         memory().buffer,
@@ -113,6 +124,13 @@ export function drawFrame(context, commands) {
       const [x, y, radius] = args;
       context.beginPath();
       context.arc(x, y, Math.max(radius, 0), 0, Math.PI * 2);
+      context.fill();
+    } else if (name === 'triangle') {
+      const [x1, y1, x2, y2, x3, y3] = args;
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo(x2, y2);
+      context.lineTo(x3, y3);
       context.fill();
     } else if (name === 'line') {
       const [x1, y1, x2, y2, width] = args;

@@ -9,7 +9,7 @@ import '../../styles/cpp-output.css';
 
 const ENDINGS = {
   stopped: 'Stopped.',
-  timeout: 'Stopped after 10 seconds. Is there an endless loop?',
+  timeout: 'Time limit reached. Is there an endless loop?',
   'compile-error': 'Compile failed.',
   failed: 'Could not run the program.',
 };

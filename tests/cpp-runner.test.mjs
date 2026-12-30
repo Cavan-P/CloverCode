@@ -50,3 +50,14 @@ test('stop ends a running program', async () => {
   const pending = runner.run([], { onOutput: () => runner.stop() });
   assert.equal((await pending).status, 'stopped');
 });
+
+test('gives a program that draws more time', async () => {
+  const { runner } = setup(
+    (send) => {
+      send({ type: 'frame', commands: [] });
+      setTimeout(() => send({ type: 'done', result: { exitCode: 0 } }), 40);
+    },
+    { timeoutMs: 10, graphicsTimeoutMs: 500 },
+  );
+  assert.equal((await runner.run([])).status, 'ok');
+});

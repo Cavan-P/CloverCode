@@ -12,12 +12,14 @@ const runWorker = () =>
   });
 
 /**
- * @param {Object} [options] `timeoutMs` limits running, not compiling. The worker
- * factories are replaced in tests.
+ * @param {Object} [options] `timeoutMs` limits running, not compiling.
+ * `graphicsTimeoutMs` replaces it once a program draws. The worker factories are
+ * replaced in tests.
  * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `stop()` and `dispose()`.
  */
 export function createCppRunner({
   timeoutMs = 10_000,
+  graphicsTimeoutMs = 60_000,
   createCompileWorker = compileWorker,
   createRunWorker = runWorker,
 } = {}) {
@@ -48,6 +50,7 @@ export function createCppRunner({
       };
       let program = null;
       let timer;
+      let drew = false;
 
       const finish = (status, extra) => {
         clearTimeout(timer);
@@ -73,8 +76,15 @@ export function createCppRunner({
         program = createRunWorker();
         program.onerror = (event) => finish('failed', { error: event.message });
         program.onmessage = ({ data }) => {
-          if (data.type === 'frame') onFrame?.(data.commands);
-          else if (data.type === 'output') {
+          if (data.type === 'frame') {
+            // Animations get longer. Only the first frame restarts the clock.
+            if (!drew) {
+              drew = true;
+              clearTimeout(timer);
+              timer = setTimeout(() => cancel('timeout'), graphicsTimeoutMs);
+            }
+            onFrame?.(data.commands);
+          } else if (data.type === 'output') {
             result[data.stream] += data.text;
             onOutput?.(data.stream, data.text);
           } else finish('ok', data.result);
