@@ -8,8 +8,9 @@ import ProgramCard from '../components/ProgramCard';
 import ProgramCardsSkeleton from '../components/ProgramCardsSkeleton';
 import useProgramCardDetails from '../lib/useProgramCardDetails';
 import { contentRequest } from '../lib/content-api';
+import { PROGRAM_PAGE_SIZE } from '../lib/programPagination';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = PROGRAM_PAGE_SIZE;
 const API_PAGE_SIZE = 12;
 
 const sortTabs = [
