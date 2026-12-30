@@ -12,7 +12,13 @@ import {
 } from 'react';
 import CodeMirror from './SourceEditor';
 import SandboxPreview from '../SandboxPreview';
+import { setDiagnostics } from '@codemirror/lint';
+import { cppDiagnostics } from '../../lib/cppDiagnostics';
+import CppOutput from './CppOutput';
+import MobileTabs from './MobileTabs';
+import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
+import { cpp } from '@codemirror/lang-cpp';
 import { css as cssLang } from '@codemirror/lang-css';
 import { html as htmlLang } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
@@ -99,6 +105,12 @@ function getExtensionsForFile(fileName, isJsMode) {
       return [glslLang()];
     case 'wat':
       return [watLanguage];
+    case 'cpp':
+    case 'cc':
+    case 'cxx':
+    case 'h':
+    case 'hpp':
+      return [cpp()];
     default:
       return [];
   }
@@ -121,6 +133,7 @@ export default function Workspace({ type, data, children }) {
     setSaveProjectStatus,
     previewVersion,
     previewRef,
+    cppRef,
     projectId,
     viewerId,
     liveCode,
@@ -145,6 +158,8 @@ export default function Workspace({ type, data, children }) {
   const [indentSize, setIndentSize] = useState(savedIndentSize);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
+  const [editorView, setEditorView] = useState(null);
+  const [compilerOutput, setCompilerOutput] = useState('');
   const workspaceId = useId();
   const titleId = `${workspaceId}-title`;
   const workspaceActive = data.workspaceActive ?? true;
@@ -217,17 +232,6 @@ export default function Workspace({ type, data, children }) {
         previewBounds.height / canvasHeight,
       )
     : 1;
-
-  const updateSplit = (event) => {
-    const bounds = splitRef.current?.getBoundingClientRect();
-    if (bounds?.width)
-      setEditorShare(
-        Math.max(
-          20,
-          Math.min(80, ((event.clientX - bounds.left) / bounds.width) * 100),
-        ),
-      );
-  };
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 760px)');
@@ -501,6 +505,16 @@ export default function Workspace({ type, data, children }) {
     .join(' ');
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
+  useEffect(() => {
+    if (type !== 'cpp' || !editorView) return;
+    const { state } = editorView;
+    editorView.dispatch(
+      setDiagnostics(
+        state,
+        cppDiagnostics(compilerOutput, activeName, state.doc),
+      ),
+    );
+  }, [type, editorView, compilerOutput, activeName]);
   const saveFromShortcut = data.saveFromShortcut;
   const saveKeymap = useMemo(
     () =>
@@ -558,7 +572,9 @@ export default function Workspace({ type, data, children }) {
     [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
 
-  const hasConsole = type !== 'shader';
+  const hasConsole = type !== 'cpp' && type !== 'shader';
+  // C++ puts its compiler controls here, where other projects have the console.
+  const [cppDock, setCppDock] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -662,44 +678,12 @@ export default function Workspace({ type, data, children }) {
       ref={workspaceRef}
       className={`program-workspace${workspaceFullscreen ? ' is-workspace-fullscreen' : ''}`}
     >
-      <div
-        className="workspace-mobile-tabs"
-        role="tablist"
-        aria-label="Program workspace"
-        hidden={!isMobile}
-      >
-        {['preview', 'code'].map((panel) => (
-          <button
-            key={panel}
-            type="button"
-            role="tab"
-            id={`${workspaceId}-${panel}-tab`}
-            aria-controls={`${workspaceId}-${panel}`}
-            aria-selected={mobilePanel === panel}
-            tabIndex={mobilePanel === panel ? 0 : -1}
-            onClick={() => setMobilePanel(panel)}
-            onKeyDown={(event) => {
-              if (
-                !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-              )
-                return;
-              event.preventDefault();
-              const next =
-                event.key === 'Home'
-                  ? 'preview'
-                  : event.key === 'End'
-                    ? 'code'
-                    : mobilePanel === 'preview'
-                      ? 'code'
-                      : 'preview';
-              setMobilePanel(next);
-              document.getElementById(`${workspaceId}-${next}-tab`)?.focus();
-            }}
-          >
-            {panel === 'preview' ? 'Preview' : 'Code'}
-          </button>
-        ))}
-      </div>
+      <MobileTabs
+        workspaceId={workspaceId}
+        isMobile={isMobile}
+        mobilePanel={mobilePanel}
+        setMobilePanel={setMobilePanel}
+      />
       <section
         ref={splitRef}
         className={workspaceClassName}
@@ -728,7 +712,9 @@ export default function Workspace({ type, data, children }) {
                 ? 'WebAssembly and JavaScript editor'
                 : type === 'shader'
                   ? 'Shader editor'
-                  : 'HTML project editor'
+                  : type === 'cpp'
+                    ? 'C++ editor'
+                    : 'HTML project editor'
           }
         >
           <div className="panel-heading">
@@ -1427,6 +1413,7 @@ export default function Workspace({ type, data, children }) {
             theme={editorSyntaxThemes[editorTheme]}
             editable={editorReady}
             onCreateEditor={(view) => {
+              setEditorView(view);
               const { open, query } = finderRef.current;
               if (query) view.dispatch({ effects: setSearchQuery.of(query) });
               if (open) openSearchPanel(view);
@@ -1449,55 +1436,13 @@ export default function Workspace({ type, data, children }) {
           />
         </section>
 
-        <div
-          className="workspace-divider"
-          role="separator"
-          tabIndex={isMobile ? -1 : 0}
-          aria-label="Resize editor and preview"
-          aria-orientation="vertical"
-          aria-valuemin={20}
-          aria-valuemax={80}
-          aria-valuenow={Math.round(editorShare)}
-          aria-controls={`${workspaceId}-code ${workspaceId}-preview`}
-          title="Drag to resize editor and preview; double-click to reset"
-          onDoubleClick={() => setEditorShare(50)}
-          onKeyDown={(event) => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
-              return;
-            event.preventDefault();
-            setEditorShare((current) =>
-              event.key === 'Home'
-                ? 20
-                : event.key === 'End'
-                  ? 80
-                  : Math.max(
-                      20,
-                      Math.min(
-                        80,
-                        current + (event.key === 'ArrowLeft' ? -2 : 2),
-                      ),
-                    ),
-            );
-          }}
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            event.currentTarget.focus();
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setResizing(true);
-            updateSplit(event);
-          }}
-          onPointerMove={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId))
-              updateSplit(event);
-          }}
-          onPointerUp={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId))
-              event.currentTarget.releasePointerCapture(event.pointerId);
-            setResizing(false);
-          }}
-          onLostPointerCapture={() => setResizing(false)}
-          onPointerCancel={() => setResizing(false)}
+        <WorkspaceDivider
+          workspaceId={workspaceId}
+          isMobile={isMobile}
+          splitRef={splitRef}
+          editorShare={editorShare}
+          setEditorShare={setEditorShare}
+          setResizing={setResizing}
         />
         <section
           ref={previewPanelRef}
@@ -1519,7 +1464,9 @@ export default function Workspace({ type, data, children }) {
                 ? 'Shader preview'
                 : isWatMode
                   ? 'WebAssembly preview'
-                  : 'Preview'}
+                  : type === 'cpp'
+                    ? 'Output'
+                    : 'Preview'}
             </div>
             {type === 'shader' && (
               <div className="shader-playback-controls">
@@ -1587,63 +1534,79 @@ export default function Workspace({ type, data, children }) {
               )}
             </div>
           </div>
-          <div
-            className="preview-frame preview-frame-canvas"
-            ref={previewContainerRef}
-            style={
-              !fullscreen
-                ? { flex: '0 0 auto', height: canvasHeight * previewScale }
-                : undefined
-            }
-          >
+          {type === 'cpp' ? (
+            <CppOutput
+              ref={cppRef}
+              files={data.files}
+              dock={cppDock}
+              onDiagnostics={setCompilerOutput}
+            />
+          ) : (
             <div
-              className="workspace-preview-scaler"
+              className="preview-frame preview-frame-canvas"
+              ref={previewContainerRef}
               style={
-                fillScreen
-                  ? { width: '100%', height: '100%' }
-                  : {
-                      width: canvasWidth * previewScale,
-                      height: canvasHeight * previewScale,
-                    }
+                !fullscreen
+                  ? { flex: '0 0 auto', height: canvasHeight * previewScale }
+                  : undefined
               }
             >
               <div
+                className="workspace-preview-scaler"
                 style={
                   fillScreen
                     ? { width: '100%', height: '100%' }
                     : {
-                        width: canvasWidth,
-                        height: canvasHeight,
-                        transform: `scale(${previewScale})`,
-                        transformOrigin: 'top left',
+                        width: canvasWidth * previewScale,
+                        height: canvasHeight * previewScale,
                       }
                 }
               >
-                <SandboxPreview
-                  key={previewVersion}
-                  ref={previewRef}
-                  projectId={projectId}
-                  viewerId={viewerId}
-                  autoRetry={data.autoRetryPreview ?? false}
-                  active={workspaceActive}
-                  {...liveCode}
-                  enableProgramAudio={type === 'html'}
-                  captureEnabled
-                  onConsole={hasConsole ? handleConsole : undefined}
-                  programCode={isJsMode ? editedSource : undefined}
-                  viewportWidth={canvasWidth}
-                  viewportHeight={canvasHeight}
-                  scaleCanvasToFit={fillScreen}
-                  shaderBufferOptions={
-                    type === 'shader' ? shaderBufferOptions : undefined
+                <div
+                  style={
+                    fillScreen
+                      ? { width: '100%', height: '100%' }
+                      : {
+                          width: canvasWidth,
+                          height: canvasHeight,
+                          transform: `scale(${previewScale})`,
+                          transformOrigin: 'top left',
+                        }
                   }
-                  shaderPaused={type === 'shader' ? shaderPaused : false}
-                />
+                >
+                  <SandboxPreview
+                    key={previewVersion}
+                    ref={previewRef}
+                    projectId={projectId}
+                    viewerId={viewerId}
+                    autoRetry={data.autoRetryPreview ?? false}
+                    active={workspaceActive}
+                    {...liveCode}
+                    enableProgramAudio={type === 'html'}
+                    captureEnabled
+                    onConsole={hasConsole ? handleConsole : undefined}
+                    programCode={isJsMode ? editedSource : undefined}
+                    viewportWidth={canvasWidth}
+                    viewportHeight={canvasHeight}
+                    scaleCanvasToFit={fillScreen}
+                    shaderBufferOptions={
+                      type === 'shader' ? shaderBufferOptions : undefined
+                    }
+                    shaderPaused={type === 'shader' ? shaderPaused : false}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </section>
       </section>
+      {type === 'cpp' && (
+        <section
+          ref={setCppDock}
+          className="workspace-panel console-panel cpp-dock"
+          aria-label="Compiler"
+        />
+      )}
       {hasConsole && (
         <ConsolePanel
           ref={consoleRef}

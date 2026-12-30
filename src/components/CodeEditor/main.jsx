@@ -32,6 +32,7 @@ import {
   DEFAULT_SHADER_BUFFER_OPTIONS,
   SHADER_ASSETS,
 } from '../../lib/shaderProject';
+import { CPP_FILE_ERROR, CPP_FILE_RE } from '../../lib/cppProject';
 import {
   buildWatPreviewHtml,
   parseWatProjectFiles,
@@ -214,11 +215,14 @@ export default function CodeEditor({
   const isShaderMode =
     project?.type === 'shader' || project?.code?.kind === 'shader';
   const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
-  const projectType = isWatMode
-    ? 'wat'
-    : isShaderMode
-      ? 'shader'
-      : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
+  const isCppMode = project?.type === 'cpp' || project?.code?.kind === 'cpp';
+  const projectType = isCppMode
+    ? 'cpp'
+    : isWatMode
+      ? 'wat'
+      : isShaderMode
+        ? 'shader'
+        : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
   const editorReady = Boolean(project);
   const canvasWidth = getCanvasDimension(
     project?.canvas_width ?? project?.code?.canvasWidth,
@@ -265,6 +269,8 @@ export default function CodeEditor({
     project?.title ?? 'New Project',
   );
   const previewRef = useRef(null);
+  // Separate, because previewRef users expect the sandboxed preview's methods.
+  const cppRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -591,6 +597,9 @@ export default function CodeEditor({
         error: 'Shader passes must use the .glsl file extension.',
       };
     }
+    if (isCppMode && !CPP_FILE_RE.test(rawName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
     if (isWatMode && !/\.wat$/i.test(rawName.trim())) {
       return {
         ok: false,
@@ -640,6 +649,9 @@ export default function CodeEditor({
       };
     }
     //remembered this time.
+    if (isCppMode && !CPP_FILE_RE.test(rawNewName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
     if (isWatMode && !/\.wat$/i.test(rawNewName.trim())) {
       return {
         ok: false,
@@ -769,6 +781,7 @@ export default function CodeEditor({
         supabase,
 
         previewRef,
+        cppRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,
@@ -867,13 +880,15 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview,
+          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
           setSaveProjectError,
           setSaveProjectStatus,
           previewVersion,
           previewRef,
+          cppRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -884,7 +899,7 @@ export default function CodeEditor({
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
           lockedFileNames: isShaderMode
             ? ['image.glsl']
-            : isWatMode
+            : isWatMode || isCppMode
               ? [entryFile]
               : [],
           allowFileAdd: true,
@@ -892,13 +907,21 @@ export default function CodeEditor({
             ? 'Add a GLSL buffer pass'
             : isWatMode
               ? 'Add a WAT module (.wat)'
-              : undefined,
+              : isCppMode
+                ? 'Add a C++ source or header file'
+                : undefined,
           fileNamePlaceholder: isShaderMode
             ? 'buffer-name.glsl'
             : isWatMode
               ? 'module.wat'
+              : isCppMode
+                ? 'utils.cpp'
+                : undefined,
+          editorLabel: isShaderMode
+            ? 'GLSL ES 3'
+            : isCppMode
+              ? 'C++'
               : undefined,
-          editorLabel: isShaderMode ? 'GLSL ES 3' : undefined,
           shaderAssets: isShaderMode ? SHADER_ASSETS : [],
           shaderBufferOptions,
           setShaderBufferOptions,
@@ -931,8 +954,8 @@ export default function CodeEditor({
             savingProject,
             save,
             editorReady,
-            restartProgram,
             documentation,
+            restartProgram: isCppMode ? undefined : restartProgram,
             saveProjectError,
             saveProjectStatus,
           }}
