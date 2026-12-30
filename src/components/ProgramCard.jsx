@@ -43,7 +43,7 @@ export default function ProgramCard({ project, fallbackProfile, showRoles = true
         </div>
         <span className="project-card-votes" title={scoreLabel} aria-label={scoreLabel}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M7 10H3v11h4V10Zm0 0 5-7a3 3 0 0 1 2 4l-1 3h6a2 2 0 0 1 2 2l-2 7a3 3 0 0 1-3 2H7" />
+            <path d="m6 15 6-6 6 6" />
           </svg>
           {score}
         </span>
