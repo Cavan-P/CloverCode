@@ -37,11 +37,13 @@ export async function scoreRequest(url, { signal, headers = {} } = {}) {
 }
 
 /** Old servers do not support paging; only send offsets advertised by the response. */
-export function scoreUrl(path, base, offset) {
+export function scoreUrl(path, base, offset, limit) {
   const url = new URL(path, base);
   if (offset != null) {
     url.searchParams.set('offset', String(offset));
     url.searchParams.set('limit', '25');
+  } else if (limit != null) {
+    url.searchParams.set('limit', String(limit));
   }
   return url;
 }
