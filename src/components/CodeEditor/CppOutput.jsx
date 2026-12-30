@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createCppRunner } from '../../lib/cppRunner';
+import { CANVAS_SIZE, drawFrame } from '../../lib/cppGraphics';
 import '../../styles/cpp-output.css';
 
 const ENDINGS = {
@@ -20,6 +21,8 @@ const ENDINGS = {
  */
 export default function CppOutput({ files, onDiagnostics }) {
   const runner = useRef(null);
+  const canvas = useRef(null);
+  const [drawn, setDrawn] = useState(false);
   const [stdin, setStdin] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to compile your program.');
@@ -34,6 +37,8 @@ export default function CppOutput({ files, onDiagnostics }) {
     setDiagnostics('');
     onDiagnostics?.('');
     setOutput('');
+    setDrawn(false);
+    canvas.current.getContext('2d').clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
     // Shown in batches, so a fast-printing loop doesn't freeze the page.
     let text = '';
@@ -53,6 +58,10 @@ export default function CppOutput({ files, onDiagnostics }) {
             ? `Downloading compiler… ${Math.floor(progress * 100)}%`
             : 'Compiling…',
         ),
+      onFrame: (commands) => {
+        setDrawn(true);
+        drawFrame(canvas.current.getContext('2d'), commands);
+      },
       onOutput: (_, chunk) => {
         text += chunk;
         timer ??= setTimeout(flush, 100);
@@ -96,6 +105,13 @@ export default function CppOutput({ files, onDiagnostics }) {
           {diagnostics}
         </pre>
       )}
+      <canvas
+        ref={canvas}
+        width={CANVAS_SIZE}
+        height={CANVAS_SIZE}
+        hidden={!drawn}
+        aria-label="Program graphics"
+      />
       <pre aria-label="Program output">{output}</pre>
     </div>
   );

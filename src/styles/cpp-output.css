@@ -53,3 +53,10 @@
 .cpp-output .cpp-diagnostics {
   border-color: #cf222e;
 }
+.cpp-output canvas {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  align-self: center;
+}

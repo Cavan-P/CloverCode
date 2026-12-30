@@ -72,10 +72,29 @@ int main() { std::cout << square(7) << "\\n"; }`)}
       </section>
 
       <section className="docs-category">
+        <h3>Graphics</h3>
+        <p>
+          Include clover.h to draw on a 400 by 400 canvas with clear, rect,
+          circle, line and text. Call present to show a frame. Animations stop
+          at the 10 second limit, and there is no keyboard or mouse input.
+        </p>
+        {code(`#include "clover.h"
+
+int main() {
+    for (int x = 0; x <= 400; x += 4) {
+        clover::clear(0x10231a);
+        clover::circle(x, 200, 30, 0x4ade80);
+        clover::text(20, 30, "Hello, Clover!");
+        clover::present(16);
+    }
+}`)}
+      </section>
+
+      <section className="docs-category">
         <h3>Limits</h3>
         <ul>
           <li>Exceptions (try, catch and throw) are not available.</li>
-          <li>Programs cannot open files, use the network or draw graphics.</li>
+          <li>Programs cannot open files or use the network.</li>
           <li>Threads are not supported.</li>
           <li>
             A run stops after 10 seconds or about 100,000 bytes of output.

@@ -32,7 +32,10 @@ export function createCppRunner({
     compiler = null;
   };
 
-  function run(files, { stdin = '', onStatus, onProgress, onOutput } = {}) {
+  function run(
+    files,
+    { stdin = '', onStatus, onProgress, onOutput, onFrame } = {},
+  ) {
     stop();
     return new Promise((resolve) => {
       const result = {
@@ -70,7 +73,8 @@ export function createCppRunner({
         program = createRunWorker();
         program.onerror = (event) => finish('failed', { error: event.message });
         program.onmessage = ({ data }) => {
-          if (data.type === 'output') {
+          if (data.type === 'frame') onFrame?.(data.commands);
+          else if (data.type === 'output') {
             result[data.stream] += data.text;
             onOutput?.(data.stream, data.text);
           } else finish('ok', data.result);

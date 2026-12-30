@@ -9,6 +9,7 @@ self.onmessage = async ({ data }) => {
     stdin: data.stdin,
     onOutput: (stream, text) =>
       self.postMessage({ type: 'output', stream, text }),
+    onFrame: (commands) => self.postMessage({ type: 'frame', commands }),
   });
   self.postMessage({ type: 'done', result });
 };

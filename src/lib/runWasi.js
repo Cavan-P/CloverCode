@@ -10,6 +10,7 @@ import {
   ConsoleStdout,
   WASIProcExit,
 } from '@bjorn3/browser_wasi_shim';
+import { createGraphics } from './cppGraphics.js';
 
 export const MAX_OUTPUT = 100_000;
 
@@ -18,7 +19,7 @@ export const MAX_OUTPUT = 100_000;
  * @param {Object} [options] `stdin` text, and `onOutput(key, text)` for live output.
  * @returns {Promise<Object>} `exitCode`, `stdout`, `stderr`, and `error` after a crash.
  */
-export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
+export async function runWasi(wasm, { stdin = '', onOutput, onFrame } = {}) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
 
@@ -42,10 +43,15 @@ export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
     { debug: false },
   );
 
+  let memory;
+  const graphics = createGraphics(() => memory, onFrame);
+
   try {
     const { instance } = await WebAssembly.instantiate(wasm, {
       wasi_snapshot_preview1: wasi.wasiImport,
+      clover: graphics.imports,
     });
+    memory = instance.exports.memory;
     result.exitCode = wasi.start(instance);
   } catch (error) {
     if (error instanceof WASIProcExit) result.exitCode = error.code;
@@ -54,5 +60,7 @@ export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
       result.error = error.message;
     }
   }
+  // Shows anything drawn without a final present().
+  graphics.flush();
   return result;
 }

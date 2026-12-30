@@ -3,6 +3,7 @@
  * @module lib/cppCompiler
  */
 import { runClang } from '@yowasp/clang';
+import { CLOVER_HEADER } from './cppGraphics.js';
 
 export const CPP_FLAGS = [
   '-std=c++20',
@@ -28,7 +29,8 @@ export async function compileCpp(files, onProgress) {
   }
 
   // The compiler takes folders as nested objects.
-  const tree = {};
+  // A project's own clover.h replaces the built-in one.
+  const tree = { 'clover.h': CLOVER_HEADER };
   for (const { name, content } of files) {
     const parts = name.split('/');
     const leaf = parts.pop();
