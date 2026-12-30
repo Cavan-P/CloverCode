@@ -1,0 +1,50 @@
+/**
+ * Compiles C++ to a WASI WebAssembly program with Clang, entirely on this machine.
+ * @module lib/cppCompiler
+ */
+import { runClang } from '@yowasp/clang';
+
+export const CPP_FLAGS = ['-std=c++20', '-O1', '-Wall', '-fno-exceptions', '-fdiagnostics-color=never'];
+
+const SOURCE_RE = /\.(cpp|cc|cxx)$/i;
+
+/**
+ * @param {Object[]} files `{ name, content }` sources and headers. Folders are allowed.
+ * @returns {Promise<Object>} `ok`, `diagnostics` text, and `wasm` bytes when `ok`.
+ */
+export async function compileCpp(files) {
+  const sources = files.filter(file => SOURCE_RE.test(file.name)).map(file => file.name);
+  if (sources.length === 0) {
+    return { ok: false, diagnostics: 'Add at least one .cpp file.' };
+  }
+
+  // The compiler takes folders as nested objects.
+  const tree = {};
+  for (const { name, content } of files) {
+    const parts = name.split('/');
+    const leaf = parts.pop();
+    let folder = tree;
+    for (const part of parts) folder = folder[part] ??= {};
+    folder[leaf] = content;
+  }
+
+  const decoder = new TextDecoder();
+  let diagnostics = '';
+  const collect = bytes => {
+    if (bytes) diagnostics += decoder.decode(bytes, { stream: true });
+  };
+
+  try {
+    const output = await runClang(
+      // "./" stops a file named like "-x.cpp" being read as an option.
+      ['clang++', ...CPP_FLAGS, '-I.', ...sources.map(name => `./${name}`), '-o', 'program.wasm'],
+      tree,
+      { stdout: collect, stderr: collect },
+    );
+    return { ok: true, diagnostics, wasm: output['program.wasm'] };
+  } catch (error) {
+    // A non-zero exit means the code has errors. Anything else is our problem.
+    if (typeof error?.code !== 'number') throw error;
+    return { ok: false, diagnostics };
+  }
+}
