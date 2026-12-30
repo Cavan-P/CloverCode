@@ -145,6 +145,7 @@ export default function Workspace({ type, data, children }) {
     addFile,
     renameFile,
     deleteFile,
+    moveFile,
     jsRenderer = 'p5',
     changeJsRenderer,
     shaderBufferOptions = {},
@@ -218,6 +219,43 @@ export default function Workspace({ type, data, children }) {
   const visibleFiles = files.filter(
     (file) => !hiddenFileNames.has(file.name.toLowerCase()),
   );
+
+  const fileTabsRef = useRef(null);
+  const [fileDrag, setFileDrag] = useState(null);
+  const otherFiles = visibleFiles.filter(
+    (file) => file.name !== fileDrag?.name,
+  );
+  const dropAfter =
+    fileDrag?.index != null ? otherFiles[fileDrag.index - 1]?.name : null;
+
+  /**
+   * Works out where a dragged tab would land.
+   * @param {PointerEvent} event
+   * @function dragFileTab
+   * @memberof module:components/CodeEditor/Workspace~
+   */
+  function dragFileTab(event) {
+    if (!fileDrag) return;
+    const { name, startX, index } = fileDrag;
+    if (index === null && Math.abs(event.clientX - startX) < 5) return;
+    const tabs = [...fileTabsRef.current.querySelectorAll('[data-file-tab]')];
+    const passed = tabs.filter((tab) => {
+      const { left, width } = tab.getBoundingClientRect();
+      return tab.dataset.fileTab !== name && event.clientX > left + width / 2;
+    });
+    setFileDrag({ name, startX, index: Math.max(1, passed.length) });
+  }
+
+  /**
+   * Drops the dragged tab in its new place.
+   * @function dropFileTab
+   * @memberof module:components/CodeEditor/Workspace~
+   */
+  function dropFileTab() {
+    if (fileDrag?.index != null) moveFile(fileDrag.name, fileDrag.index);
+    setFileDrag(null);
+  }
+
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
   const matchPreviewHeight =
@@ -777,6 +815,7 @@ export default function Workspace({ type, data, children }) {
           {!isJsMode && (
             <div className="file-tabs-wrapper">
               <div
+                ref={fileTabsRef}
                 className="file-tabs-bar"
                 role="tablist"
                 aria-label={
@@ -792,6 +831,8 @@ export default function Workspace({ type, data, children }) {
                   const isEntry =
                     file.name.toLowerCase() === entryFile.toLowerCase();
                   const isLocked = lockedFileNames.has(file.name.toLowerCase());
+                  const canMove =
+                    moveFile && editorReady && !isEntry && !renamingFile;
                   const isShaderBuffer =
                     type === 'shader' &&
                     file.name.toLowerCase().endsWith('.glsl') &&
@@ -847,7 +888,17 @@ export default function Workspace({ type, data, children }) {
                   return (
                     <div
                       key={file.name}
-                      className={`file-tab${isActive ? ' is-active' : ''}`}
+                      className={[
+                        'file-tab',
+                        isActive && 'is-active',
+                        fileDrag?.index != null &&
+                          fileDrag.name === file.name &&
+                          'is-dragging',
+                        dropAfter === file.name && 'is-drop-after',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      data-file-tab={file.name}
                       role="presentation"
                     >
                       <button
@@ -860,8 +911,31 @@ export default function Workspace({ type, data, children }) {
                             ? `${file.name} (right-click for buffer settings)`
                             : isEntry
                               ? `${file.name} (entry file)`
-                              : `${file.name} (double-click to rename)`
+                              : `${file.name} (double-click to rename${canMove ? ', drag to move' : ''})`
                         }
+                        onPointerDown={(event) => {
+                          if (!canMove || event.button !== 0) return;
+                          if (event.pointerType === 'touch') return;
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          setFileDrag({
+                            name: file.name,
+                            startX: event.clientX,
+                            index: null,
+                          });
+                        }}
+                        onPointerMove={dragFileTab}
+                        onPointerUp={dropFileTab}
+                        onPointerCancel={() => setFileDrag(null)}
+                        onKeyDown={(event) => {
+                          const step = { ArrowLeft: -1, ArrowRight: 1 }[
+                            event.key
+                          ];
+                          if (!canMove || !event.shiftKey || !step) return;
+                          event.preventDefault();
+                          moveFile(file.name, Math.max(1, tabIndex + step));
+                        }}
                         onClick={() => {
                           setShaderBufferMenu(null);
                           setActiveFileName(file.name);
