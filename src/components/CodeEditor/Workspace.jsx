@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import CodeMirror from './SourceEditor';
 import SandboxPreview from '../SandboxPreview';
+import CppOutput from './CppOutput';
 import ConsolePanel from './ConsolePanel';
 import { cpp } from '@codemirror/lang-cpp';
 import { css as cssLang } from '@codemirror/lang-css';
@@ -1179,7 +1180,7 @@ export default function Workspace({ type, data, children }) {
             /></>}
           </div>
         </div>
-        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
+        {type === 'cpp' ? <CppOutput files={data.files} /> : <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
           style={!fullscreen ? { flex: '0 0 auto', height: canvasHeight * previewScale } : undefined}>
           <div className="workspace-preview-scaler" style={fillScreen ? { width: '100%', height: '100%' } : {
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
@@ -1188,7 +1189,7 @@ export default function Workspace({ type, data, children }) {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           }}>
-          {type === 'cpp' ? <p role="status">Running C++ is not connected yet.</p> : <SandboxPreview
+          <SandboxPreview
             key={previewVersion}
             ref={previewRef}
             projectId={projectId}
@@ -1205,10 +1206,10 @@ export default function Workspace({ type, data, children }) {
             scaleCanvasToFit={fillScreen}
             shaderBufferOptions={type === 'shader' ? shaderBufferOptions : undefined}
             shaderPaused={type === 'shader' ? shaderPaused : false}
-          />}
+          />
           </div>
           </div>
-        </div>
+        </div>}
       </section>
     </section>
     {hasConsole && <ConsolePanel

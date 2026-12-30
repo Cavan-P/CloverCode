@@ -8,13 +8,19 @@ const runWorker = () => new Worker(new URL('../workers/cppRun.worker.js', import
 /**
  * @param {Object} [options] `timeoutMs` limits running, not compiling. The worker
  * factories are replaced in tests.
- * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })` and `stop()`.
+ * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `stop()` and `dispose()`.
  */
 export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = compileWorker, createRunWorker = runWorker } = {}) {
   let compiler = null;
   let cancel = null;
 
   const stop = () => cancel?.('stopped');
+
+  const dispose = () => {
+    stop();
+    compiler?.terminate();
+    compiler = null;
+  };
 
   function run(files, { stdin = '', onStatus, onProgress, onOutput } = {}) {
     stop();
@@ -80,5 +86,5 @@ export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = comp
     });
   }
 
-  return { run, stop };
+  return { run, stop, dispose };
 }

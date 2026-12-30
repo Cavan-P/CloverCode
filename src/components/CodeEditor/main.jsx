@@ -660,7 +660,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
               if (settings.title !== undefined) setEditorTitle(settings.title);
               setProject(current => ({ ...current, ...settings }));
             },
-            helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
+            helpRequestCallbackRef, savingProject, save, editorReady, documentation,
+            restartProgram: isCppMode ? undefined : restartProgram,
             saveProjectError, saveProjectStatus,
           }}
         />
