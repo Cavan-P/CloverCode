@@ -12,7 +12,7 @@ export const documentationSections = [
   { id: 'css', label: 'CSS' },
   { id: 'javascript', label: 'JavaScript' },
   { id: 'glsl', label: 'GLSL / Shaders' },
-  { id: 'wat', label: 'WebAssembly / WAT' }, //You have documentation on wat!???
+  { id: 'wat', label: 'WebAssembly / WAT', available: true },
 ];
 
 const SECTION_STORAGE_KEY = 'clovercode:documentation-section';
