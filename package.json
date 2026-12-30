@@ -13,7 +13,9 @@
     "test:docs": "node --test tests/processing-docs.test.mjs tests/processing-image.test.mjs",
     "test:editor": "node --test tests/editor-value-tools.test.mjs tests/pjs-layout.test.mjs tests/pjs-compiler.test.mjs",
     "test:loading": "node --test tests/project-loading.test.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
