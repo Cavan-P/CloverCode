@@ -46,7 +46,7 @@ Add the repository Actions secret `CLOVERCODE_FTPS_PASSWORD` with the password f
 
 Run any unapplied SQL files in `supabase/migrations` in timestamp order in the Supabase SQL Editor. Role assignments are read-only to the app.
 
-For adding badges (side not for Arrow). Find your account's user ID under Supabase Authentication > Users, then replace the placeholder below to give yourself both badges (not typical):
+For adding badges (side note for Arrow). Find your account's user ID under Supabase Authentication > Users, then replace the placeholder below to give yourself both badges (not typical):
 
 ```sql
 insert into public.project_moderators (user_id, role)
