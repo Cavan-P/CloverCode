@@ -35,10 +35,10 @@ test('documentation remembers valid section selections and tolerates blocked sto
   });
   try {
     assert.equal(readDocumentationSection(), 'processingjs');
-    rememberDocumentationSection('css');
-    assert.equal(readDocumentationSection(), 'css');
+    rememberDocumentationSection('web-development');
+    assert.equal(readDocumentationSection(), 'web-development');
     rememberDocumentationSection('invalid');
-    assert.equal(readDocumentationSection(), 'css');
+    assert.equal(readDocumentationSection(), 'web-development');
     rememberDocumentationSection('processingjs');
     assert.equal(readDocumentationSection(), 'processingjs');
     Object.defineProperty(globalThis, 'sessionStorage', {
@@ -91,17 +91,17 @@ test('documentation follows program renderer, legacy wrappers and active web fil
     }),
     'processingjs',
   );
-  assert.equal(getDocumentationSection({ type: 'html' }), 'html');
+  assert.equal(getDocumentationSection({ type: 'html' }), 'web-development');
   assert.equal(
     getDocumentationSection({ type: 'html' }, { activeFileName: 'styles.css' }),
-    'css',
+    'web-development',
   );
   assert.equal(
     getDocumentationSection(
       { type: 'html' },
       { activeFileName: 'scripts/main.js' },
     ),
-    'javascript',
+    'web-development',
   );
   assert.equal(
     getDocumentationSection(
@@ -112,7 +112,18 @@ test('documentation follows program renderer, legacy wrappers and active web fil
   );
   assert.equal(
     documentationSections.filter((section) => section.available).length,
-    1,
+    2,
+  );
+  assert.deepEqual(
+    documentationSections
+      .filter((section) => section.id === 'web-development')
+      .map((section) => section.label),
+    ['Web Development (HTML / CSS / JS)'],
+  );
+  assert.ok(
+    !documentationSections.some((section) =>
+      ['html', 'css', 'javascript'].includes(section.id),
+    ),
   );
 });
 
