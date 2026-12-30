@@ -9,10 +9,10 @@ export const MAX_OUTPUT = 100_000;
 
 /**
  * @param {Uint8Array} wasm
- * @param {Object} [options] `stdin` text available to the program.
+ * @param {Object} [options] `stdin` text, and `onOutput(key, text)` for live output.
  * @returns {Promise<Object>} `exitCode`, `stdout`, `stderr`, and `error` after a crash.
  */
-export async function runWasi(wasm, { stdin = '' } = {}) {
+export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
 
@@ -21,7 +21,9 @@ export async function runWasi(wasm, { stdin = '' } = {}) {
     return new ConsoleStdout(bytes => {
       length += bytes.length;
       if (length > MAX_OUTPUT) throw new Error('Too much output. Is there an endless loop?');
-      result[key] += decoder.decode(bytes, { stream: true });
+      const text = decoder.decode(bytes, { stream: true });
+      result[key] += text;
+      onOutput?.(key, text);
     });
   };
 

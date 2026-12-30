@@ -78,6 +78,11 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
+  // The C++ compiler finds its .wasm files next to its own script, which
+  // pre-bundling would move. Its worker also needs to be an ES module.
+  // Listing the shim stops a surprise page reload the first time a worker loads it.
+  optimizeDeps: { exclude: ['@yowasp/clang'], include: ['@bjorn3/browser_wasi_shim'] },
+  worker: { format: 'es' },
   plugins: [cleanUrls(), jsWithJsx, react(), svgr()],
   build: {
     rollupOptions: {

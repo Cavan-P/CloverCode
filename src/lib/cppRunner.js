@@ -1,0 +1,84 @@
+/**
+ * Compiles and runs C++ in workers, with stop and a time limit.
+ * @module lib/cppRunner
+ */
+const compileWorker = () => new Worker(new URL('../workers/cppCompile.worker.js', import.meta.url), { type: 'module' });
+const runWorker = () => new Worker(new URL('../workers/cppRun.worker.js', import.meta.url), { type: 'module' });
+
+/**
+ * @param {Object} [options] `timeoutMs` limits running, not compiling. The worker
+ * factories are replaced in tests.
+ * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })` and `stop()`.
+ */
+export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = compileWorker, createRunWorker = runWorker } = {}) {
+  let compiler = null;
+  let cancel = null;
+
+  const stop = () => cancel?.('stopped');
+
+  function run(files, { stdin = '', onStatus, onProgress, onOutput } = {}) {
+    stop();
+    return new Promise(resolve => {
+      const result = { status: 'ok', diagnostics: '', stdout: '', stderr: '', exitCode: null, error: '' };
+      let program = null;
+      let timer;
+
+      const finish = (status, extra) => {
+        clearTimeout(timer);
+        cancel = null;
+        program?.terminate();
+        if (compiler) compiler.onmessage = compiler.onerror = null;
+        resolve({ ...result, ...extra, status });
+      };
+
+      // A worker that was interrupted or broke mid-compile can't be reused.
+      const dropCompiler = () => {
+        compiler?.terminate();
+        compiler = null;
+      };
+
+      cancel = status => {
+        if (!program) dropCompiler();
+        finish(status);
+      };
+
+      const execute = wasm => {
+        onStatus?.('running');
+        program = createRunWorker();
+        program.onerror = event => finish('failed', { error: event.message });
+        program.onmessage = ({ data }) => {
+          if (data.type === 'output') {
+            result[data.stream] += data.text;
+            onOutput?.(data.stream, data.text);
+          } else finish('ok', data.result);
+        };
+        timer = setTimeout(() => cancel('timeout'), timeoutMs);
+        program.postMessage({ wasm, stdin });
+      };
+
+      const fail = error => {
+        dropCompiler();
+        finish('failed', { error });
+      };
+
+      onStatus?.('compiling');
+      try {
+        compiler ??= createCompileWorker();
+        compiler.onerror = event => fail(event.message || 'The compiler could not start.');
+        compiler.onmessage = ({ data }) => {
+          if (data.type === 'progress') return onProgress?.(data.progress);
+          if (data.type === 'failed') return fail(data.error);
+          const { ok, diagnostics, wasm } = data.result;
+          result.diagnostics = diagnostics;
+          if (ok) execute(wasm);
+          else finish('compile-error');
+        };
+        compiler.postMessage({ files });
+      } catch (error) {
+        fail(error.message);
+      }
+    });
+  }
+
+  return { run, stop };
+}
