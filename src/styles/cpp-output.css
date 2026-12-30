@@ -59,4 +59,9 @@
   max-width: 400px;
   height: auto;
   align-self: center;
+  touch-action: none;
+  cursor: grab;
+}
+.cpp-output canvas:active {
+  cursor: grabbing;
 }

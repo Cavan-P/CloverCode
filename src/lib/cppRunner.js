@@ -13,18 +13,23 @@ const runWorker = () =>
 
 /**
  * @param {Object} [options] `timeoutMs` limits running, not compiling.
- * `graphicsTimeoutMs` replaces it once a program draws. The worker factories are
+ * `graphicsTimeoutMs` replaces it once a program draws. An animating program has no
+ * limit, but stops if one frame takes `stallTimeoutMs`. The worker factories are
  * replaced in tests.
- * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `stop()` and `dispose()`.
+ * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `mouse(state)`, `stop()` and `dispose()`.
  */
 export function createCppRunner({
   timeoutMs = 10_000,
   graphicsTimeoutMs = 60_000,
+  stallTimeoutMs = 5_000,
   createCompileWorker = compileWorker,
   createRunWorker = runWorker,
 } = {}) {
   let compiler = null;
   let cancel = null;
+  let active = null;
+
+  const mouse = (state) => active?.postMessage({ type: 'mouse', mouse: state });
 
   const stop = () => cancel?.('stopped');
 
@@ -55,6 +60,7 @@ export function createCppRunner({
       const finish = (status, extra) => {
         clearTimeout(timer);
         cancel = null;
+        active = null;
         program?.terminate();
         if (compiler) compiler.onmessage = compiler.onerror = null;
         resolve({ ...result, ...extra, status });
@@ -74,6 +80,7 @@ export function createCppRunner({
       const execute = (wasm) => {
         onStatus?.('running');
         program = createRunWorker();
+        active = program;
         program.onerror = (event) => finish('failed', { error: event.message });
         program.onmessage = ({ data }) => {
           if (data.type === 'frame') {
@@ -84,6 +91,9 @@ export function createCppRunner({
               timer = setTimeout(() => cancel('timeout'), graphicsTimeoutMs);
             }
             onFrame?.(data.commands);
+          } else if (data.type === 'tick') {
+            clearTimeout(timer);
+            timer = setTimeout(() => cancel('timeout'), stallTimeoutMs);
           } else if (data.type === 'output') {
             result[data.stream] += data.text;
             onOutput?.(data.stream, data.text);
@@ -118,5 +128,5 @@ export function createCppRunner({
     });
   }
 
-  return { run, stop, dispose };
+  return { run, mouse, stop, dispose };
 }

@@ -61,3 +61,19 @@ test('gives a program that draws more time', async () => {
   );
   assert.equal((await runner.run([])).status, 'ok');
 });
+
+test('stops an animation only when a frame stalls', async () => {
+  const { runner } = setup(
+    (send) => {
+      let ticks = 0;
+      const id = setInterval(() => {
+        send({ type: 'tick' });
+        if (++ticks === 5) clearInterval(id);
+      }, 10);
+    },
+    { timeoutMs: 15, stallTimeoutMs: 50 },
+  );
+  const start = Date.now();
+  assert.equal((await runner.run([])).status, 'timeout');
+  assert.ok(Date.now() - start >= 80);
+});

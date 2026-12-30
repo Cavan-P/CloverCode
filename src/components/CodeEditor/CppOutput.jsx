@@ -31,6 +31,15 @@ export default function CppOutput({ files, onDiagnostics }) {
 
   useEffect(() => () => runner.current?.dispose(), []);
 
+  function sendMouse(event, down) {
+    const box = event.currentTarget.getBoundingClientRect();
+    runner.current?.mouse({
+      x: ((event.clientX - box.left) / box.width) * CANVAS_SIZE,
+      y: ((event.clientY - box.top) / box.height) * CANVAS_SIZE,
+      down,
+    });
+  }
+
   async function run() {
     runner.current ??= createCppRunner();
     setBusy(true);
@@ -111,6 +120,13 @@ export default function CppOutput({ files, onDiagnostics }) {
         height={CANVAS_SIZE}
         hidden={!drawn}
         aria-label="Program graphics"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          sendMouse(event, true);
+        }}
+        onPointerMove={(event) => sendMouse(event, event.buttons > 0)}
+        onPointerUp={(event) => sendMouse(event, false)}
+        onPointerCancel={(event) => sendMouse(event, false)}
       />
       <pre aria-label="Program output">{output}</pre>
     </div>

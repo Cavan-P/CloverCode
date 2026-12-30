@@ -7,12 +7,15 @@
  * @module lib/cppGraphics
  */
 export const CANVAS_SIZE = 400;
+/** Thrown out of the program when it starts animating. */
+export const ANIMATE = Symbol('animate');
 const MAX_COMMANDS = 10_000;
 const MAX_TEXT_BYTES = 400;
 const FRAME_MS = 16;
 const MAX_WAIT_MS = 1000;
 
 export const CLOVER_HEADER = `#pragma once
+#include <cstdio>
 #include <cstring>
 
 #define CLOVER_IMPORT(n) __attribute__((import_module("clover"), import_name(n)))
@@ -26,6 +29,17 @@ CLOVER_IMPORT("line") void line(double x1, double y1, double x2, double y2, doub
 CLOVER_IMPORT("text") void text(double x, double y, const char* s, unsigned length, double size, unsigned color);
 CLOVER_IMPORT("triangle") void triangle(double x1, double y1, double x2, double y2, double x3, double y3, unsigned color);
 CLOVER_IMPORT("present") void present(double ms);
+CLOVER_IMPORT("mouse_x") double mouse_x();
+CLOVER_IMPORT("mouse_y") double mouse_y();
+CLOVER_IMPORT("mouse_down") int mouse_down();
+CLOVER_IMPORT("loop") void loop();
+inline void (*frame_function)() = nullptr;
+}
+
+// The page calls this about 60 times a second after animate().
+extern "C" __attribute__((export_name("clover_frame"), used)) inline void clover_frame() {
+    detail::frame_function();
+    std::fflush(nullptr);
 }
 
 // Colors are 0xRRGGBB. The canvas is 400 by 400, with (0, 0) at the top left.
@@ -55,15 +69,34 @@ inline void triangle(double x1, double y1, double x2, double y2, double x3, doub
 inline void present(double ms = 16) { detail::present(ms); }
 }
 
+namespace clover {
+// Mouse or finger, in canvas coordinates. Updates between animate() frames.
+inline double mouse_x() { return detail::mouse_x(); }
+inline double mouse_y() { return detail::mouse_y(); }
+inline bool mouse_down() { return detail::mouse_down() != 0; }
+// Calls frame() repeatedly until Stop. Never returns, so put it last in main.
+[[noreturn]] inline void animate(void (*frame)()) {
+    detail::frame_function = frame;
+    std::fflush(nullptr);
+    detail::loop();
+    __builtin_trap();
+}
+}
+
 #undef CLOVER_IMPORT
 `;
 
 /**
  * @param {Function} memory Returns the program's WebAssembly memory.
  * @param {Function} [onFrame] Gets each batch of drawing commands.
+ * @param {Object} [mouse] `x`, `y` and `down`, kept current by the caller.
  * @returns {Object} `imports` for the program, and `flush()`.
  */
-export function createGraphics(memory, onFrame) {
+export function createGraphics(
+  memory,
+  onFrame,
+  mouse = { x: 0, y: 0, down: false },
+) {
   let commands = [];
   let last = -Infinity;
 
@@ -95,6 +128,12 @@ export function createGraphics(memory, onFrame) {
         Math.min(length >>> 0, MAX_TEXT_BYTES),
       );
       add(['text', x, y, new TextDecoder().decode(bytes.slice()), size, color]);
+    },
+    mouse_x: () => mouse.x,
+    mouse_y: () => mouse.y,
+    mouse_down: () => (mouse.down ? 1 : 0),
+    loop: () => {
+      throw ANIMATE;
     },
     present: (ms) => {
       // Limits how often frames reach the page.

@@ -73,3 +73,29 @@ test('draws with clover.h', async () => {
   await runWasi(wasm, { onFrame: (commands) => frames.push(...commands) });
   assert.deepEqual(frames, [['triangle', 0, 0, 10, 0, 5, 8, 0xef4444]]);
 });
+
+test('animates across files and reads the mouse', async () => {
+  const result = await compileCpp([
+    {
+      name: 'main.cpp',
+      content: `
+        #include <cstdio>
+        #include <cstdlib>
+        #include <string>
+        #include "clover.h"
+        std::string label = "x";
+        int count = 0;
+        void frame() {
+          std::printf("%s%.0f ", label.c_str(), clover::mouse_x());
+          if (++count == 3) std::exit(0);
+        }
+        int main() { clover::animate(frame); }`,
+    },
+    { name: 'other.cpp', content: '#include "clover.h"' },
+  ]);
+  assert.ok(result.ok, result.diagnostics);
+  const mouse = { x: 1, y: 0, down: false };
+  const run = await runWasi(result.wasm, { mouse, onTick: () => mouse.x++ });
+  assert.equal(run.stdout, 'x2 x3 x4 ');
+  assert.equal(run.exitCode, 0);
+});

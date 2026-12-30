@@ -10,7 +10,7 @@ import {
   ConsoleStdout,
   WASIProcExit,
 } from '@bjorn3/browser_wasi_shim';
-import { createGraphics } from './cppGraphics.js';
+import { ANIMATE, createGraphics } from './cppGraphics.js';
 
 export const MAX_OUTPUT = 100_000;
 
@@ -19,7 +19,10 @@ export const MAX_OUTPUT = 100_000;
  * @param {Object} [options] `stdin` text, and `onOutput(key, text)` for live output.
  * @returns {Promise<Object>} `exitCode`, `stdout`, `stderr`, and `error` after a crash.
  */
-export async function runWasi(wasm, { stdin = '', onOutput, onFrame } = {}) {
+export async function runWasi(
+  wasm,
+  { stdin = '', onOutput, onFrame, onTick, mouse } = {},
+) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
 
@@ -44,7 +47,7 @@ export async function runWasi(wasm, { stdin = '', onOutput, onFrame } = {}) {
   );
 
   let memory;
-  const graphics = createGraphics(() => memory, onFrame);
+  const graphics = createGraphics(() => memory, onFrame, mouse);
 
   try {
     const { instance } = await WebAssembly.instantiate(wasm, {
@@ -52,7 +55,19 @@ export async function runWasi(wasm, { stdin = '', onOutput, onFrame } = {}) {
       clover: graphics.imports,
     });
     memory = instance.exports.memory;
-    result.exitCode = wasi.start(instance);
+    try {
+      result.exitCode = wasi.start(instance);
+    } catch (error) {
+      if (error !== ANIMATE) throw error;
+      // Pausing between frames lets mouse messages reach the worker.
+      // This ends when the program exits or crashes, or the worker is stopped.
+      for (;;) {
+        graphics.flush();
+        onTick?.();
+        await new Promise((resolve) => setTimeout(resolve, 16));
+        instance.exports.clover_frame();
+      }
+    }
   } catch (error) {
     if (error instanceof WASIProcExit) result.exitCode = error.code;
     else {
