@@ -3,7 +3,13 @@
  * must only call it from a worker that it can terminate.
  * @module lib/runWasi
  */
-import { WASI, File, OpenFile, ConsoleStdout, WASIProcExit } from '@bjorn3/browser_wasi_shim';
+import {
+  WASI,
+  File,
+  OpenFile,
+  ConsoleStdout,
+  WASIProcExit,
+} from '@bjorn3/browser_wasi_shim';
 
 export const MAX_OUTPUT = 100_000;
 
@@ -16,11 +22,12 @@ export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
 
-  const stream = key => {
+  const stream = (key) => {
     const decoder = new TextDecoder();
-    return new ConsoleStdout(bytes => {
+    return new ConsoleStdout((bytes) => {
       length += bytes.length;
-      if (length > MAX_OUTPUT) throw new Error('Too much output. Is there an endless loop?');
+      if (length > MAX_OUTPUT)
+        throw new Error('Too much output. Is there an endless loop?');
       const text = decoder.decode(bytes, { stream: true });
       result[key] += text;
       onOutput?.(key, text);
@@ -28,7 +35,12 @@ export async function runWasi(wasm, { stdin = '', onOutput } = {}) {
   };
 
   const input = new OpenFile(new File(new TextEncoder().encode(stdin)));
-  const wasi = new WASI(['program'], [], [input, stream('stdout'), stream('stderr')], { debug: false });
+  const wasi = new WASI(
+    ['program'],
+    [],
+    [input, stream('stdout'), stream('stderr')],
+    { debug: false },
+  );
 
   try {
     const { instance } = await WebAssembly.instantiate(wasm, {

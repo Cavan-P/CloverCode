@@ -14,10 +14,25 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(18px) brightness(.75);
+  filter: blur(18px) brightness(0.75);
   transform: scale(1.65);
   pointer-events: none;
 }
-.program-thumbnail-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
-.program-thumbnail .program-thumbnail-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.program-thumbnail .program-thumbnail-image.is-trimmed { position: absolute; max-width: none; object-fit: fill; }
+.program-thumbnail-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.program-thumbnail .program-thumbnail-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.program-thumbnail .program-thumbnail-image.is-trimmed {
+  position: absolute;
+  max-width: none;
+  object-fit: fill;
+}

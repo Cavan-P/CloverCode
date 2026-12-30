@@ -44,10 +44,14 @@ export default function CppOutput({ files }) {
 
     const result = await runner.current.run(files, {
       stdin,
-      onStatus: step => setStatus(step === 'running' ? 'Running…' : 'Compiling…'),
-      onProgress: progress => setStatus(progress < 1
-        ? `Downloading compiler… ${Math.floor(progress * 100)}%`
-        : 'Compiling…'),
+      onStatus: (step) =>
+        setStatus(step === 'running' ? 'Running…' : 'Compiling…'),
+      onProgress: (progress) =>
+        setStatus(
+          progress < 1
+            ? `Downloading compiler… ${Math.floor(progress * 100)}%`
+            : 'Compiling…',
+        ),
       onOutput: (_, chunk) => {
         text += chunk;
         timer ??= setTimeout(flush, 100);
@@ -57,23 +61,39 @@ export default function CppOutput({ files }) {
     clearTimeout(timer);
     flush();
     setBusy(false);
-    setDiagnostics([result.diagnostics, result.error].filter(Boolean).join('\n'));
-    setStatus(ENDINGS[result.status] ?? `Finished with exit code ${result.exitCode}.`);
+    setDiagnostics(
+      [result.diagnostics, result.error].filter(Boolean).join('\n'),
+    );
+    setStatus(
+      ENDINGS[result.status] ?? `Finished with exit code ${result.exitCode}.`,
+    );
   }
 
   return (
     <div className="cpp-output">
       <div className="cpp-controls">
-        <button type="button" onClick={busy ? () => runner.current.stop() : run}>
+        <button
+          type="button"
+          onClick={busy ? () => runner.current.stop() : run}
+        >
           {busy ? 'Stop' : 'Run'}
         </button>
         <span role="status">{status}</span>
       </div>
       <label>
         Input for std::cin (enter it before you run)
-        <textarea rows="3" value={stdin} spellCheck="false" onChange={event => setStdin(event.target.value)} />
+        <textarea
+          rows="3"
+          value={stdin}
+          spellCheck="false"
+          onChange={(event) => setStdin(event.target.value)}
+        />
       </label>
-      {diagnostics && <pre className="cpp-diagnostics" aria-label="Compiler messages">{diagnostics}</pre>}
+      {diagnostics && (
+        <pre className="cpp-diagnostics" aria-label="Compiler messages">
+          {diagnostics}
+        </pre>
+      )}
       <pre aria-label="Program output">{output}</pre>
     </div>
   );

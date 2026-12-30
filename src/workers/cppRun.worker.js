@@ -7,7 +7,8 @@ import { runWasi } from '../lib/runWasi';
 self.onmessage = async ({ data }) => {
   const result = await runWasi(data.wasm, {
     stdin: data.stdin,
-    onOutput: (stream, text) => self.postMessage({ type: 'output', stream, text }),
+    onOutput: (stream, text) =>
+      self.postMessage({ type: 'output', stream, text }),
   });
   self.postMessage({ type: 'done', result });
 };

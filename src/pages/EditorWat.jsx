@@ -17,7 +17,7 @@ export default function EditorWat() {
       format: 'multifile',
       kind: 'wat',
       entry: 'index.js',
-      files: DEFAULT_WAT_FILES.map(file => ({ ...file })),
+      files: DEFAULT_WAT_FILES.map((file) => ({ ...file })),
     },
     is_published: false,
     newly_made: true,
@@ -27,11 +27,19 @@ export default function EditorWat() {
   const userId = session?.user.id;
   const username = profileStatus?.username || 'Not signed in';
   const avatarUrl = profileStatus?.avatar_url;
-  const project = useMemo(() => ({
-    ...draft,
-    author_id: userId,
-    profiles: { id: userId, username, avatar_url: avatarUrl, project_moderators: [] },
-  }), [draft, userId, username, avatarUrl]);
+  const project = useMemo(
+    () => ({
+      ...draft,
+      author_id: userId,
+      profiles: {
+        id: userId,
+        username,
+        avatar_url: avatarUrl,
+        project_moderators: [],
+      },
+    }),
+    [draft, userId, username, avatarUrl],
+  );
 
   return (
     <main className="project-page">

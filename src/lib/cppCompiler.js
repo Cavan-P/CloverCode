@@ -4,7 +4,13 @@
  */
 import { runClang } from '@yowasp/clang';
 
-export const CPP_FLAGS = ['-std=c++20', '-O1', '-Wall', '-fno-exceptions', '-fdiagnostics-color=never'];
+export const CPP_FLAGS = [
+  '-std=c++20',
+  '-O1',
+  '-Wall',
+  '-fno-exceptions',
+  '-fdiagnostics-color=never',
+];
 
 const SOURCE_RE = /\.(cpp|cc|cxx)$/i;
 
@@ -14,7 +20,9 @@ const SOURCE_RE = /\.(cpp|cc|cxx)$/i;
  * @returns {Promise<Object>} `ok`, `diagnostics` text, and `wasm` bytes when `ok`.
  */
 export async function compileCpp(files, onProgress) {
-  const sources = files.filter(file => SOURCE_RE.test(file.name)).map(file => file.name);
+  const sources = files
+    .filter((file) => SOURCE_RE.test(file.name))
+    .map((file) => file.name);
   if (sources.length === 0) {
     return { ok: false, diagnostics: 'Add at least one .cpp file.' };
   }
@@ -31,19 +39,31 @@ export async function compileCpp(files, onProgress) {
 
   const decoder = new TextDecoder();
   let diagnostics = '';
-  const collect = bytes => {
+  const collect = (bytes) => {
     if (bytes) diagnostics += decoder.decode(bytes, { stream: true });
   };
 
   // Load first: runClang doesn't pass the progress callback on while compiling.
-  await runClang(null, {}, {
-    fetchProgress: ({ doneLength, totalLength }) => onProgress?.(doneLength / totalLength),
-  });
+  await runClang(
+    null,
+    {},
+    {
+      fetchProgress: ({ doneLength, totalLength }) =>
+        onProgress?.(doneLength / totalLength),
+    },
+  );
 
   try {
     const output = await runClang(
       // "./" stops a file named like "-x.cpp" being read as an option.
-      ['clang++', ...CPP_FLAGS, '-I.', ...sources.map(name => `./${name}`), '-o', 'program.wasm'],
+      [
+        'clang++',
+        ...CPP_FLAGS,
+        '-I.',
+        ...sources.map((name) => `./${name}`),
+        '-o',
+        'program.wasm',
+      ],
       tree,
       {
         stdout: collect,

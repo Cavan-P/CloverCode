@@ -6,7 +6,13 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { useAuth } from './AuthContext';
 
-const OPEN_PATHS = ['/status', '/login', '/forgot-password', '/reset-password', '/maintenance'];
+const OPEN_PATHS = [
+  '/status',
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/maintenance',
+];
 
 export function useMaintenance(pathname) {
   const { session, loading } = useAuth();
@@ -24,11 +30,16 @@ export function useMaintenance(pathname) {
     let previous = null;
     async function load() {
       if (document.hidden) return;
-      const { data } = await supabase.from('site_status').select('maintenance,message').maybeSingle();
+      const { data } = await supabase
+        .from('site_status')
+        .select('maintenance,message')
+        .maybeSingle();
       // A failed read keeps the last answer, so an outage here never locks the site.
       if (!active || !data) return;
       if (data.maintenance && previous === false) {
-        setKeptPath(/^\/(new|project)\//.test(pathRef.current) ? pathRef.current : null);
+        setKeptPath(
+          /^\/(new|project)\//.test(pathRef.current) ? pathRef.current : null,
+        );
       }
       previous = data.maintenance;
       setFlag(data);
@@ -46,12 +57,15 @@ export function useMaintenance(pathname) {
   const on = Boolean(flag?.maintenance);
   useEffect(() => {
     if (!on || !userId) return;
-    supabase.rpc('is_project_moderator').then(({ data }) => setStaff({ id: userId, value: data === true }));
+    supabase
+      .rpc('is_project_moderator')
+      .then(({ data }) => setStaff({ id: userId, value: data === true }));
   }, [on, userId]);
 
   const isStaff = Boolean(userId) && staff.id === userId && staff.value;
   const restricted = on && !OPEN_PATHS.includes(path);
-  const checking = restricted && (loading || (Boolean(userId) && staff.id !== userId));
+  const checking =
+    restricted && (loading || (Boolean(userId) && staff.id !== userId));
   const kept = restricted && path === keptPath;
   return {
     flag,

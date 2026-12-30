@@ -43,53 +43,103 @@ export default function ProfileUpdates({
   const [pageFailed, setPageFailed] = useState(false);
   const targetRef = useRef(null);
   const [targetStatus, setTargetStatus] = useState(null);
-  const targetFound = posts.some(post => post.id === targetPostId);
+  const targetFound = posts.some((post) => post.id === targetPostId);
 
   useEffect(() => {
     if (!active || !targetPostId || targetFound || postsLoading) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
       controller.abort();
-      setTargetStatus({ id: targetPostId, message: 'The linked update took too long to load. Please refresh to try again.' });
+      setTargetStatus({
+        id: targetPostId,
+        message:
+          'The linked update took too long to load. Please refresh to try again.',
+      });
     }, 20000);
     async function findPost() {
       let found = null;
       if (targetSource !== 'v2') {
-        const { data, error: queryError } = await supabase.from('profile_posts')
-          .select('id,author_id,body,created_at').eq('author_id', profile.id).eq('id', targetPostId)
-          .abortSignal(controller.signal).maybeSingle();
-        if (queryError && targetSource === 'legacy') throw new Error(queryError.message);
+        const { data, error: queryError } = await supabase
+          .from('profile_posts')
+          .select('id,author_id,body,created_at')
+          .eq('author_id', profile.id)
+          .eq('id', targetPostId)
+          .abortSignal(controller.signal)
+          .maybeSingle();
+        if (queryError && targetSource === 'legacy')
+          throw new Error(queryError.message);
         found = data;
       }
       if (!found && targetSource !== 'legacy') {
         let cursor = null;
         const seen = new Set();
         do {
-          const page = await contentRequest(`/api/v2/profiles/${contentId(profile.id)}/posts?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
-            { signal: controller.signal });
-          const item = page.items.find(post => post.id === targetPostId);
-          if (item) found = { id: item.id, author_id: item.authorId, body: item.body, created_at: item.createdAt, source: 'v2' };
+          const page = await contentRequest(
+            `/api/v2/profiles/${contentId(profile.id)}/posts?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+            { signal: controller.signal },
+          );
+          const item = page.items.find((post) => post.id === targetPostId);
+          if (item)
+            found = {
+              id: item.id,
+              author_id: item.authorId,
+              body: item.body,
+              created_at: item.createdAt,
+              source: 'v2',
+            };
           cursor = page.nextCursor;
           if (seen.has(cursor)) break;
           seen.add(cursor);
         } while (!found && cursor && !controller.signal.aborted);
       }
       if (controller.signal.aborted) return;
-      if (found) setPosts(current => current.some(post => post.id === found.id) ? current : [...current, found]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)));
-      else setTargetStatus({ id: targetPostId, message: 'This update is no longer available.' });
+      if (found)
+        setPosts((current) =>
+          current.some((post) => post.id === found.id)
+            ? current
+            : [...current, found].sort(
+                (a, b) =>
+                  b.created_at.localeCompare(a.created_at) ||
+                  b.id.localeCompare(a.id),
+              ),
+        );
+      else
+        setTargetStatus({
+          id: targetPostId,
+          message: 'This update is no longer available.',
+        });
     }
-    void findPost().catch(() => {
-      if (!controller.signal.aborted) setTargetStatus({ id: targetPostId, message: 'Could not load the linked update. Please refresh to try again.' });
-    }).finally(() => window.clearTimeout(timeout));
-    return () => { controller.abort(); window.clearTimeout(timeout); };
-  }, [active, targetPostId, targetSource, targetFound, postsLoading, profile.id]);
+    void findPost()
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setTargetStatus({
+            id: targetPostId,
+            message:
+              'Could not load the linked update. Please refresh to try again.',
+          });
+      })
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [
+    active,
+    targetPostId,
+    targetSource,
+    targetFound,
+    postsLoading,
+    profile.id,
+  ]);
 
   useEffect(() => {
     if (!active || !targetFound || !targetRef.current) return;
     const frame = window.requestAnimationFrame(() => {
       targetRef.current?.focus({ preventScroll: true });
-      targetRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      targetRef.current?.scrollIntoView({
+        block: 'center',
+        behavior: 'instant',
+      });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [active, targetFound, targetPostId]);
@@ -98,24 +148,48 @@ export default function ProfileUpdates({
     let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
-    contentRequest(`/api/v2/profiles/${contentId(profile.id)}/posts?limit=${PROFILE_UPDATES_PAGE_SIZE}`, { signal: controller.signal })
-      .then(page => {
+    contentRequest(
+      `/api/v2/profiles/${contentId(profile.id)}/posts?limit=${PROFILE_UPDATES_PAGE_SIZE}`,
+      { signal: controller.signal },
+    )
+      .then((page) => {
         if (!active) return;
-        setPosts(current => {
-          const byId = new Map(current.map(post => [post.id, post]));
-          for (const item of page.items) byId.set(item.id, {
-            id: item.id, author_id: item.authorId, body: item.body,
-            created_at: item.createdAt, source: 'v2',
-          });
-          return [...byId.values()].sort((a, b) =>
-            b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+        setPosts((current) => {
+          const byId = new Map(current.map((post) => [post.id, post]));
+          for (const item of page.items)
+            byId.set(item.id, {
+              id: item.id,
+              author_id: item.authorId,
+              body: item.body,
+              created_at: item.createdAt,
+              source: 'v2',
+            });
+          return [...byId.values()].sort(
+            (a, b) =>
+              b.created_at.localeCompare(a.created_at) ||
+              b.id.localeCompare(a.id),
+          );
         });
         setNewCursor(page.nextCursor);
         setNewHasMore(Boolean(page.nextCursor));
       })
-      .catch(loadError => { if (active) setError(loadError.name === 'AbortError' ? 'Updates took too long to load. Please refresh to try again.' : loadError.message); })
-      .finally(() => { window.clearTimeout(timeout); if (active) setPostsLoading(false); });
-    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
+      .catch((loadError) => {
+        if (active)
+          setError(
+            loadError.name === 'AbortError'
+              ? 'Updates took too long to load. Please refresh to try again.'
+              : loadError.message,
+          );
+      })
+      .finally(() => {
+        window.clearTimeout(timeout);
+        if (active) setPostsLoading(false);
+      });
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [profile.id]);
 
   /**
@@ -127,23 +201,37 @@ export default function ProfileUpdates({
   async function submitUpdate(event) {
     event.preventDefault();
     const trimmedBody = body.trim();
-    if (!trimmedBody || saving || loadingMoreRef.current || deletingPostId) return;
+    if (!trimmedBody || saving || loadingMoreRef.current || deletingPostId)
+      return;
 
     setSaving(true);
     setError('');
     setSaved(false);
     try {
       const created = await contentRequest('/api/v2/me/profile-posts', {
-        method: 'POST', body: { body: trimmedBody },
+        method: 'POST',
+        body: { body: trimmedBody },
       });
-      const data = { id: created.id, author_id: created.authorId, body: created.body,
-        created_at: created.createdAt, source: 'v2' };
+      const data = {
+        id: created.id,
+        author_id: created.authorId,
+        body: created.body,
+        created_at: created.createdAt,
+        source: 'v2',
+      };
 
-      setPosts(current => [data, ...current.filter(post => post.id !== data.id)]);
+      setPosts((current) => [
+        data,
+        ...current.filter((post) => post.id !== data.id),
+      ]);
       setBody('');
       setSaved(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : String(submitError));
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : String(submitError),
+      );
     } finally {
       setSaving(false);
     }
@@ -155,7 +243,14 @@ export default function ProfileUpdates({
    * @memberof module:pages/profile/ProfileUpdates~
    */
   const loadMorePosts = useCallback(async () => {
-    if (postsLoading || !(hasMore || newHasMore) || loadingMoreRef.current || saving || deletingPostId) return;
+    if (
+      postsLoading ||
+      !(hasMore || newHasMore) ||
+      loadingMoreRef.current ||
+      saving ||
+      deletingPostId
+    )
+      return;
 
     loadingMoreRef.current = true;
     setLoadingMore(true);
@@ -166,20 +261,30 @@ export default function ProfileUpdates({
         const page = await contentRequest(
           `/api/v2/profiles/${contentId(profile.id)}/posts?limit=${PROFILE_UPDATES_PAGE_SIZE}&cursor=${encodeURIComponent(newCursor)}`,
         );
-        setPosts(current => {
-          const byId = new Map(current.map(post => [post.id, post]));
-          for (const item of page.items) byId.set(item.id, {
-            id: item.id, author_id: item.authorId, body: item.body,
-            created_at: item.createdAt, source: 'v2',
-          });
-          return [...byId.values()].sort((a, b) =>
-            b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+        setPosts((current) => {
+          const byId = new Map(current.map((post) => [post.id, post]));
+          for (const item of page.items)
+            byId.set(item.id, {
+              id: item.id,
+              author_id: item.authorId,
+              body: item.body,
+              created_at: item.createdAt,
+              source: 'v2',
+            });
+          return [...byId.values()].sort(
+            (a, b) =>
+              b.created_at.localeCompare(a.created_at) ||
+              b.id.localeCompare(a.id),
+          );
         });
         setNewCursor(page.nextCursor);
-        setNewHasMore(Boolean(page.nextCursor) && page.nextCursor !== newCursor);
+        setNewHasMore(
+          Boolean(page.nextCursor) && page.nextCursor !== newCursor,
+        );
         return;
       }
-      const { data, error: queryError } = await supabase.from('profile_posts')
+      const { data, error: queryError } = await supabase
+        .from('profile_posts')
         .select('id,author_id,body,created_at')
         .eq('author_id', profile.id)
         .order('created_at', { ascending: false })
@@ -188,30 +293,66 @@ export default function ProfileUpdates({
       if (queryError) throw new Error(queryError.message);
 
       const nextPosts = data ?? [];
-      setPosts(current => [
+      setPosts((current) => [
         ...current,
-        ...nextPosts.filter(post => !current.some(existing => existing.id === post.id)),
+        ...nextPosts.filter(
+          (post) => !current.some((existing) => existing.id === post.id),
+        ),
       ]);
-      setNextOffset(current => current + nextPosts.length);
+      setNextOffset((current) => current + nextPosts.length);
       setHasMore(nextPosts.length === PROFILE_UPDATES_PAGE_SIZE);
     } catch (loadError) {
       setPageFailed(true);
-      setError(loadError instanceof Error ? loadError.message : String(loadError));
+      setError(
+        loadError instanceof Error ? loadError.message : String(loadError),
+      );
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [postsLoading, hasMore, newHasMore, saving, deletingPostId, profile.id, newCursor, nextOffset]);
+  }, [
+    postsLoading,
+    hasMore,
+    newHasMore,
+    saving,
+    deletingPostId,
+    profile.id,
+    newCursor,
+    nextOffset,
+  ]);
 
   useEffect(() => {
-    if (!active || postsLoading || loadingMore || pageFailed || saving || deletingPostId
-      || !(hasMore || newHasMore) || !loadMoreRef.current || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) void loadMorePosts();
-    }, { rootMargin: '300px' });
+    if (
+      !active ||
+      postsLoading ||
+      loadingMore ||
+      pageFailed ||
+      saving ||
+      deletingPostId ||
+      !(hasMore || newHasMore) ||
+      !loadMoreRef.current ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMorePosts();
+      },
+      { rootMargin: '300px' },
+    );
     observer.observe(loadMoreRef.current);
     return () => observer.disconnect();
-  }, [active, postsLoading, loadingMore, pageFailed, saving, deletingPostId, hasMore, newHasMore, loadMorePosts]);
+  }, [
+    active,
+    postsLoading,
+    loadingMore,
+    pageFailed,
+    saving,
+    deletingPostId,
+    hasMore,
+    newHasMore,
+    loadMorePosts,
+  ]);
 
   /**
    * Deletes your own post. Only v2 posts can be deleted.
@@ -221,30 +362,47 @@ export default function ProfileUpdates({
    */
   async function deletePost(post) {
     if (post.source !== 'v2') return;
-    if (!isOwnProfile || loadingMoreRef.current || deletingPostId ||
-      !window.confirm('Delete this update? This cannot be undone.')) return;
+    if (
+      !isOwnProfile ||
+      loadingMoreRef.current ||
+      deletingPostId ||
+      !window.confirm('Delete this update? This cannot be undone.')
+    )
+      return;
 
     setDeletingPostId(post.id);
     setError('');
     try {
-      await contentRequest(`/api/v2/me/profile-posts/${contentId(post.id)}`, { method: 'DELETE' });
-      setPosts(current => current.filter(item => item.id !== post.id));
+      await contentRequest(`/api/v2/me/profile-posts/${contentId(post.id)}`, {
+        method: 'DELETE',
+      });
+      setPosts((current) => current.filter((item) => item.id !== post.id));
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : String(deleteError));
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : String(deleteError),
+      );
     } finally {
       setDeletingPostId('');
     }
   }
 
   return (
-    <section className={`profile-updates${isOwnProfile ? '' : ' profile-updates-public'}`} aria-label="Creator updates">
+    <section
+      className={`profile-updates${isOwnProfile ? '' : ' profile-updates-public'}`}
+      aria-label="Creator updates"
+    >
       {isOwnProfile && (
-        <form className="profile-update-form" onSubmit={event => void submitUpdate(event)}>
+        <form
+          className="profile-update-form"
+          onSubmit={(event) => void submitUpdate(event)}
+        >
           <label htmlFor="profile-update-body">Notify subscribers</label>
           <textarea
             id="profile-update-body"
             value={body}
-            onChange={event => {
+            onChange={(event) => {
               setBody(event.target.value);
               setSaved(false);
             }}
@@ -253,29 +411,50 @@ export default function ProfileUpdates({
             placeholder="Share a short update with your subscribers…"
           />
           <div className="profile-update-form-footer">
-            <span>{body.length}/{MAX_UPDATE_LENGTH}</span>
-            <button className="button-primary" type="submit" disabled={saving || loadingMore || Boolean(deletingPostId) || !body.trim()}>
+            <span>
+              {body.length}/{MAX_UPDATE_LENGTH}
+            </span>
+            <button
+              className="button-primary"
+              type="submit"
+              disabled={
+                saving || loadingMore || Boolean(deletingPostId) || !body.trim()
+              }
+            >
               {saving ? 'Posting…' : 'Post update'}
             </button>
           </div>
-          <p className="profile-update-hint">Your update will appear here and notify your subscribers.</p>
-          {saved && <p className="profile-update-message" role="status">Update posted.</p>}
+          <p className="profile-update-hint">
+            Your update will appear here and notify your subscribers.
+          </p>
+          {saved && (
+            <p className="profile-update-message" role="status">
+              Update posted.
+            </p>
+          )}
         </form>
       )}
       <div className="profile-updates-feed">
-        {postsLoading && posts.length === 0 ? <UpdatesFeedSkeleton /> : posts.length > 0 ? (
+        {postsLoading && posts.length === 0 ? (
+          <UpdatesFeedSkeleton />
+        ) : posts.length > 0 ? (
           <>
-            <ul
-              className="profile-update-list"
-              aria-label="Profile updates"
-            >
-              {posts.map(post => (
-                <li className={`profile-update${post.id === targetPostId ? ' is-highlighted' : ''}`} key={post.id}
-                  id={`profile-update-${post.id}`} tabIndex={post.id === targetPostId ? -1 : undefined}
-                  ref={post.id === targetPostId ? targetRef : undefined}>
-                  <p><MentionText body={post.body} /></p>
+            <ul className="profile-update-list" aria-label="Profile updates">
+              {posts.map((post) => (
+                <li
+                  className={`profile-update${post.id === targetPostId ? ' is-highlighted' : ''}`}
+                  key={post.id}
+                  id={`profile-update-${post.id}`}
+                  tabIndex={post.id === targetPostId ? -1 : undefined}
+                  ref={post.id === targetPostId ? targetRef : undefined}
+                >
+                  <p>
+                    <MentionText body={post.body} />
+                  </p>
                   <div className="profile-update-meta">
-                    <time dateTime={post.created_at}>{new Date(post.created_at).toLocaleString()}</time>
+                    <time dateTime={post.created_at}>
+                      {new Date(post.created_at).toLocaleString()}
+                    </time>
                     {isOwnProfile && post.source === 'v2' && (
                       <button
                         className="profile-update-delete"
@@ -290,27 +469,51 @@ export default function ProfileUpdates({
                 </li>
               ))}
             </ul>
-            {(hasMore || newHasMore) && <div ref={loadMoreRef} className="profile-update-pagination">
-              <button
-                className="profile-update-load-more"
-                type="button"
-                disabled={postsLoading || loadingMore || saving || Boolean(deletingPostId)}
-                onClick={() => void loadMorePosts()}
-              >
-                {loadingMore ? 'Loading…' : pageFailed ? 'Retry loading updates' : 'Load older updates'}
-              </button>
-            </div>}
+            {(hasMore || newHasMore) && (
+              <div ref={loadMoreRef} className="profile-update-pagination">
+                <button
+                  className="profile-update-load-more"
+                  type="button"
+                  disabled={
+                    postsLoading ||
+                    loadingMore ||
+                    saving ||
+                    Boolean(deletingPostId)
+                  }
+                  onClick={() => void loadMorePosts()}
+                >
+                  {loadingMore
+                    ? 'Loading…'
+                    : pageFailed
+                      ? 'Retry loading updates'
+                      : 'Load older updates'}
+                </button>
+              </div>
+            )}
           </>
         ) : (
-          <p className="profile-updates-empty">{isOwnProfile ? 'You haven’t posted any updates yet.' : 'This creator hasn’t posted any updates yet.'}</p>
+          <p className="profile-updates-empty">
+            {isOwnProfile
+              ? 'You haven’t posted any updates yet.'
+              : 'This creator hasn’t posted any updates yet.'}
+          </p>
         )}
-        {error && <p className="profile-update-message profile-update-error" role="alert">{error}</p>}
-        {active && targetPostId && !targetFound && <p className="profile-update-message" role="status">
-          {targetStatus?.id === targetPostId ? targetStatus.message : 'Finding the linked update…'}
-        </p>}
+        {error && (
+          <p
+            className="profile-update-message profile-update-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        {active && targetPostId && !targetFound && (
+          <p className="profile-update-message" role="status">
+            {targetStatus?.id === targetPostId
+              ? targetStatus.message
+              : 'Finding the linked update…'}
+          </p>
+        )}
       </div>
-
-
     </section>
   );
 }

@@ -7,7 +7,10 @@ self.onmessage = async ({ data: { source, runtime } }) => {
   try {
     const { lintJavaScript } = await import('../lib/lintJavaScript.js');
     const lint = source === null ? { errors: [] } : lintJavaScript(source);
-    self.postMessage({ ...lint, tip: getBuddyTip(lint.errors, runtime, source ?? '') });
+    self.postMessage({
+      ...lint,
+      tip: getBuddyTip(lint.errors, runtime, source ?? ''),
+    });
   } catch {
     self.postMessage({ failed: true, errors: [], tip: null });
   }

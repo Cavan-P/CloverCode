@@ -2,15 +2,25 @@
  * Compiles and runs C++ in workers, with stop and a time limit.
  * @module lib/cppRunner
  */
-const compileWorker = () => new Worker(new URL('../workers/cppCompile.worker.js', import.meta.url), { type: 'module' });
-const runWorker = () => new Worker(new URL('../workers/cppRun.worker.js', import.meta.url), { type: 'module' });
+const compileWorker = () =>
+  new Worker(new URL('../workers/cppCompile.worker.js', import.meta.url), {
+    type: 'module',
+  });
+const runWorker = () =>
+  new Worker(new URL('../workers/cppRun.worker.js', import.meta.url), {
+    type: 'module',
+  });
 
 /**
  * @param {Object} [options] `timeoutMs` limits running, not compiling. The worker
  * factories are replaced in tests.
  * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `stop()` and `dispose()`.
  */
-export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = compileWorker, createRunWorker = runWorker } = {}) {
+export function createCppRunner({
+  timeoutMs = 10_000,
+  createCompileWorker = compileWorker,
+  createRunWorker = runWorker,
+} = {}) {
   let compiler = null;
   let cancel = null;
 
@@ -24,8 +34,15 @@ export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = comp
 
   function run(files, { stdin = '', onStatus, onProgress, onOutput } = {}) {
     stop();
-    return new Promise(resolve => {
-      const result = { status: 'ok', diagnostics: '', stdout: '', stderr: '', exitCode: null, error: '' };
+    return new Promise((resolve) => {
+      const result = {
+        status: 'ok',
+        diagnostics: '',
+        stdout: '',
+        stderr: '',
+        exitCode: null,
+        error: '',
+      };
       let program = null;
       let timer;
 
@@ -43,15 +60,15 @@ export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = comp
         compiler = null;
       };
 
-      cancel = status => {
+      cancel = (status) => {
         if (!program) dropCompiler();
         finish(status);
       };
 
-      const execute = wasm => {
+      const execute = (wasm) => {
         onStatus?.('running');
         program = createRunWorker();
-        program.onerror = event => finish('failed', { error: event.message });
+        program.onerror = (event) => finish('failed', { error: event.message });
         program.onmessage = ({ data }) => {
           if (data.type === 'output') {
             result[data.stream] += data.text;
@@ -62,7 +79,7 @@ export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = comp
         program.postMessage({ wasm, stdin });
       };
 
-      const fail = error => {
+      const fail = (error) => {
         dropCompiler();
         finish('failed', { error });
       };
@@ -70,7 +87,8 @@ export function createCppRunner({ timeoutMs = 10_000, createCompileWorker = comp
       onStatus?.('compiling');
       try {
         compiler ??= createCompileWorker();
-        compiler.onerror = event => fail(event.message || 'The compiler could not start.');
+        compiler.onerror = (event) =>
+          fail(event.message || 'The compiler could not start.');
         compiler.onmessage = ({ data }) => {
           if (data.type === 'progress') return onProgress?.(data.progress);
           if (data.type === 'failed') return fail(data.error);

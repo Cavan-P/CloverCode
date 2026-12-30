@@ -22,7 +22,7 @@ export default function EditorCpp() {
       format: 'multifile',
       kind: 'cpp',
       entry: 'main.cpp',
-      files: DEFAULT_CPP_FILES.map(file => ({ ...file })),
+      files: DEFAULT_CPP_FILES.map((file) => ({ ...file })),
     },
     is_published: false,
     newly_made: true,
@@ -32,15 +32,28 @@ export default function EditorCpp() {
   const userId = session?.user.id;
   const username = profileStatus?.username || 'Not signed in';
   const avatarUrl = profileStatus?.avatar_url;
-  const project = useMemo(() => ({
-    ...draft,
-    author_id: userId,
-    profiles: { id: userId, username, avatar_url: avatarUrl, project_moderators: [] },
-  }), [draft, userId, username, avatarUrl]);
+  const project = useMemo(
+    () => ({
+      ...draft,
+      author_id: userId,
+      profiles: {
+        id: userId,
+        username,
+        avatar_url: avatarUrl,
+        project_moderators: [],
+      },
+    }),
+    [draft, userId, username, avatarUrl],
+  );
 
   return (
     <main className="project-page">
-      <CodeEditor project={project} setProject={setProject} currentUserId={userId} openHelpRequests={false} />
+      <CodeEditor
+        project={project}
+        setProject={setProject}
+        currentUserId={userId}
+        openHelpRequests={false}
+      />
     </main>
   );
 }

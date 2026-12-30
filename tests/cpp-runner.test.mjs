@@ -8,23 +8,30 @@ function setup(run, options) {
   const fake = (kind, reply) => () => {
     made[kind] += 1;
     const worker = {
-      postMessage: () => queueMicrotask(() => reply(data => worker.onmessage?.({ data }))),
-      terminate: () => { made.killed += 1; },
+      postMessage: () =>
+        queueMicrotask(() => reply((data) => worker.onmessage?.({ data }))),
+      terminate: () => {
+        made.killed += 1;
+      },
     };
     return worker;
   };
   const runner = createCppRunner({
     ...options,
-    createCompileWorker: fake('compile', send => send({ type: 'done', result: { ok: true, diagnostics: '' } })),
+    createCompileWorker: fake('compile', (send) =>
+      send({ type: 'done', result: { ok: true, diagnostics: '' } }),
+    ),
     createRunWorker: fake('run', run),
   });
   return { runner, made };
 }
 
-const prints = send => send({ type: 'output', stream: 'stdout', text: 'hi' });
+const prints = (send) => send({ type: 'output', stream: 'stdout', text: 'hi' });
 
 test('reuses the compiler and replaces the program worker', async () => {
-  const { runner, made } = setup(send => send({ type: 'done', result: { exitCode: 0 } }));
+  const { runner, made } = setup((send) =>
+    send({ type: 'done', result: { exitCode: 0 } }),
+  );
   await runner.run([]);
   assert.equal((await runner.run([])).status, 'ok');
   assert.deepEqual(made, { compile: 1, run: 2, killed: 2 });

@@ -8,5 +8,8 @@ test('the starter program compiles without warnings and reads input', async () =
   const result = await compileCpp(DEFAULT_CPP_FILES);
   assert.ok(result.ok, result.diagnostics);
   assert.equal(result.diagnostics, '');
-  assert.equal((await runWasi(result.wasm, { stdin: 'Ada\n' })).stdout, 'Hello, Ada!\n');
+  assert.equal(
+    (await runWasi(result.wasm, { stdin: 'Ada\n' })).stdout,
+    'Hello, Ada!\n',
+  );
 });

@@ -3,7 +3,8 @@
  * @module lib/cppProject
  */
 export const CPP_FILE_RE = /\.(cpp|cc|cxx|h|hpp|txt)$/i;
-export const CPP_FILE_ERROR = 'C++ projects accept .cpp, .cc, .cxx, .h, .hpp and .txt files.';
+export const CPP_FILE_ERROR =
+  'C++ projects accept .cpp, .cc, .cxx, .h, .hpp and .txt files.';
 
 export const DEFAULT_CPP_FILES = [
   {
