@@ -531,7 +531,18 @@ test('each linked detail page starts with its own editable, sandboxed example; t
       assert.ok(output.includes(`/docs/${section.id}`));
       if (section.available) assert.match(output, /Search the reference/);
       else {
-        assert.match(output, /In development/);
+        assert.match(output, /official references/);
+        assert.match(output, /CloverCode features/);
+        for (const [, href] of [...output.matchAll(/href="(https:[^"]+)"/g)]) {
+          assert.ok(
+            [
+              'p5js.org',
+              'developer.mozilla.org',
+              'registry.khronos.org',
+            ].includes(new URL(href).hostname),
+            href,
+          );
+        }
         assert.ok(!output.includes('Search the reference'));
       }
       const embedded = renderSection({ initialSection: section.id });
