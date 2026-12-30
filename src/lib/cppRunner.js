@@ -16,7 +16,7 @@ const runWorker = () =>
  * `graphicsTimeoutMs` replaces it once a program draws. An animating program has no
  * limit, but stops if one frame takes `stallTimeoutMs`. The worker factories are
  * replaced in tests.
- * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `mouse(state)`, `stop()` and `dispose()`.
+ * @returns {Object} `run(files, { stdin, onStatus, onProgress, onOutput })`, `mouse(state)`, `key(code, down)`, `stop()` and `dispose()`.
  */
 export function createCppRunner({
   timeoutMs = 10_000,
@@ -30,6 +30,8 @@ export function createCppRunner({
   let active = null;
 
   const mouse = (state) => active?.postMessage({ type: 'mouse', mouse: state });
+
+  const key = (code, down) => active?.postMessage({ type: 'key', code, down });
 
   const stop = () => cancel?.('stopped');
 
@@ -128,5 +130,5 @@ export function createCppRunner({
     });
   }
 
-  return { run, mouse, stop, dispose };
+  return { run, mouse, key, stop, dispose };
 }

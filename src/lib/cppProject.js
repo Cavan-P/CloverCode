@@ -10,7 +10,7 @@ export const DEFAULT_CPP_FILES = [
   {
     name: 'main.cpp',
     content: `#include <cmath>
-#include "clover.h"
+#include <clovercode/canvas>
 
 struct Ball {
     double x, y, vx, vy;

@@ -1,5 +1,5 @@
 /**
- * The clover.h drawing library. Programs can only send these drawing commands:
+ * The <clovercode/canvas> drawing library. Programs can only send these drawing commands:
  * they never get the canvas, the page or the network.
  *
  * Created by Arrow
@@ -13,6 +13,27 @@ const MAX_COMMANDS = 10_000;
 const MAX_TEXT_BYTES = 400;
 const FRAME_MS = 16;
 const MAX_WAIT_MS = 1000;
+const MAX_KEY_BYTES = 32;
+
+/** "KeyW" is "w" and "Digit1" is "1". Other codes keep their names. */
+export const keyName = (code) =>
+  code.replace(/^Key([A-Z])$/, (_, c) => c.toLowerCase()).replace(/^Digit/, '');
+
+/** @returns {Object} Keys held, pressed since the last frame, and pressed this frame. */
+export const createKeyboard = () => ({
+  down: new Set(),
+  queued: new Set(),
+  pressed: new Set(),
+});
+
+/** A `code` of null releases every key. */
+export function setKey(keyboard, code, down) {
+  if (code === null) return keyboard.down.clear();
+  const name = keyName(code);
+  if (!down) return keyboard.down.delete(name);
+  if (!keyboard.down.has(name)) keyboard.queued.add(name);
+  keyboard.down.add(name);
+}
 
 export const CLOVER_HEADER = `#pragma once
 #include <cstdio>
@@ -32,6 +53,8 @@ CLOVER_IMPORT("present") void present(double ms);
 CLOVER_IMPORT("mouse_x") double mouse_x();
 CLOVER_IMPORT("mouse_y") double mouse_y();
 CLOVER_IMPORT("mouse_down") int mouse_down();
+CLOVER_IMPORT("key_down") int key_down(const char* key, unsigned length);
+CLOVER_IMPORT("key_pressed") int key_pressed(const char* key, unsigned length);
 CLOVER_IMPORT("loop") void loop();
 inline void (*frame_function)() = nullptr;
 }
@@ -74,6 +97,12 @@ namespace clover {
 inline double mouse_x() { return detail::mouse_x(); }
 inline double mouse_y() { return detail::mouse_y(); }
 inline bool mouse_down() { return detail::mouse_down() != 0; }
+// Keys: "a" to "z", "0" to "9", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+// "Space", "Enter", "ShiftLeft" and other KeyboardEvent.code names.
+// Updates between animate() frames. Click the canvas first if keys do nothing.
+inline bool key_down(const char* key) { return detail::key_down(key, std::strlen(key)) != 0; }
+// True for one frame after the key goes down.
+inline bool key_pressed(const char* key) { return detail::key_pressed(key, std::strlen(key)) != 0; }
 // Calls frame() repeatedly until Stop. Never returns, so put it last in main.
 [[noreturn]] inline void animate(void (*frame)()) {
     detail::frame_function = frame;
@@ -90,12 +119,14 @@ inline bool mouse_down() { return detail::mouse_down() != 0; }
  * @param {Function} memory Returns the program's WebAssembly memory.
  * @param {Function} [onFrame] Gets each batch of drawing commands.
  * @param {Object} [mouse] `x`, `y` and `down`, kept current by the caller.
- * @returns {Object} `imports` for the program, and `flush()`.
+ * @param {Object} [keyboard] From createKeyboard(), kept current by the caller.
+ * @returns {Object} `imports` for the program, `flush()` and `nextFrame()`.
  */
 export function createGraphics(
   memory,
   onFrame,
   mouse = { x: 0, y: 0, down: false },
+  keyboard = createKeyboard(),
 ) {
   let commands = [];
   let last = -Infinity;
@@ -112,6 +143,19 @@ export function createGraphics(
     while (performance.now() < time);
   };
 
+  const readString = (pointer, length, max) =>
+    new TextDecoder().decode(
+      new Uint8Array(
+        memory().buffer,
+        pointer >>> 0,
+        Math.min(length >>> 0, max),
+      ).slice(),
+    );
+  const nextFrame = () => {
+    keyboard.pressed = keyboard.queued;
+    keyboard.queued = new Set();
+  };
+
   const imports = {
     clear: (color) => {
       commands = [];
@@ -122,16 +166,16 @@ export function createGraphics(
     line: (...args) => add(['line', ...args]),
     triangle: (...args) => add(['triangle', ...args]),
     text: (x, y, pointer, length, size, color) => {
-      const bytes = new Uint8Array(
-        memory().buffer,
-        pointer >>> 0,
-        Math.min(length >>> 0, MAX_TEXT_BYTES),
-      );
-      add(['text', x, y, new TextDecoder().decode(bytes.slice()), size, color]);
+      const string = readString(pointer, length, MAX_TEXT_BYTES);
+      add(['text', x, y, string, size, color]);
     },
     mouse_x: () => mouse.x,
     mouse_y: () => mouse.y,
     mouse_down: () => (mouse.down ? 1 : 0),
+    key_down: (pointer, length) =>
+      keyboard.down.has(readString(pointer, length, MAX_KEY_BYTES)) ? 1 : 0,
+    key_pressed: (pointer, length) =>
+      keyboard.pressed.has(readString(pointer, length, MAX_KEY_BYTES)) ? 1 : 0,
     loop: () => {
       throw ANIMATE;
     },
@@ -144,7 +188,7 @@ export function createGraphics(
     },
   };
 
-  return { imports, flush };
+  return { imports, flush, nextFrame };
 }
 
 const css = (color) => `#${(color & 0xffffff).toString(16).padStart(6, '0')}`;

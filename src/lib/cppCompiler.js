@@ -29,8 +29,11 @@ export async function compileCpp(files, onProgress) {
   }
 
   // The compiler takes folders as nested objects.
-  // A project's own clover.h replaces the built-in one.
-  const tree = { 'clover.h': CLOVER_HEADER };
+  // A project's own files replace the built-in ones. clover.h is the old name.
+  const tree = {
+    clovercode: { canvas: CLOVER_HEADER },
+    'clover.h': '#pragma once\n#include <clovercode/canvas>\n',
+  };
   for (const { name, content } of files) {
     const parts = name.split('/');
     const leaf = parts.pop();

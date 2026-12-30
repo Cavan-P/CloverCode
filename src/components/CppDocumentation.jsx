@@ -76,15 +76,17 @@ int main() { std::cout << square(7) << "\\n"; }`)}
       <section className="docs-category">
         <h3>Graphics</h3>
         <p>
-          Include clover.h to draw on a 400 by 400 canvas with clear, rect,
-          circle, triangle, line and text. Colors such as clover::color::red are
-          built in. For something interactive, end main with
-          clover::animate(frame), which calls your function about 60 times a
-          second until you press Stop. Read the mouse or a finger with mouse_x,
-          mouse_y and mouse_down. You can also draw in your own loop and call
-          present, for about a minute. There is no keyboard input.
+          Include &lt;clovercode/canvas&gt; to draw on a 400 by 400 canvas with
+          clear, rect, circle, triangle, line and text. Colors such as
+          clover::color::red are built in. For something interactive, end main
+          with clover::animate(frame), which calls your function about 60 times
+          a second until you press Stop. Read the mouse or a finger with
+          mouse_x, mouse_y and mouse_down. You can also draw in your own loop
+          and call present, for about a minute. Read the keyboard with key_down
+          (held) and key_pressed (once per press), using names such as "a",
+          "ArrowLeft" and "Space". Click the canvas if keys do nothing.
         </p>
-        {code(`#include "clover.h"
+        {code(`#include <clovercode/canvas>
 
 int main() {
     for (int x = 0; x <= 400; x += 4) {

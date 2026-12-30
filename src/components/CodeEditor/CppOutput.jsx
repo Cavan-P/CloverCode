@@ -76,6 +76,15 @@ const CppOutput = forwardRef(function CppOutput(
     });
   }
 
+  function sendKey(event, down) {
+    // Tab, Escape and browser shortcuts keep working.
+    if (['Tab', 'Escape'].includes(event.code)) return;
+    if (down && (event.ctrlKey || event.metaKey)) return;
+    event.preventDefault(); // Stops arrows and Space scrolling the page.
+    event.stopPropagation();
+    runner.current?.key(event.code, down);
+  }
+
   async function run() {
     runner.current ??= createCppRunner();
     setBusy(true);
@@ -106,6 +115,13 @@ const CppOutput = forwardRef(function CppOutput(
             : 'Compiling…',
         ),
       onFrame: (commands) => {
+        // Ready for keys, unless the person is typing somewhere else.
+        const focused = document.activeElement;
+        if (
+          !drawn.current &&
+          (!focused || /^(BODY|BUTTON)$/.test(focused.tagName))
+        )
+          canvas.current.focus({ preventScroll: true });
         drawn.current = true;
         drawFrame(context, commands);
       },
@@ -164,7 +180,12 @@ const CppOutput = forwardRef(function CppOutput(
           width={CANVAS_SIZE * RESOLUTION}
           height={CANVAS_SIZE * RESOLUTION}
           aria-label="Program graphics"
+          tabIndex={0}
+          onKeyDown={(event) => sendKey(event, true)}
+          onKeyUp={(event) => sendKey(event, false)}
+          onBlur={() => runner.current?.key(null, false)}
           onPointerDown={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
             event.currentTarget.setPointerCapture(event.pointerId);
             sendMouse(event, true);
           }}

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileCpp } from '../src/lib/cppCompiler.js';
 import { runWasi } from '../src/lib/runWasi.js';
+import { createKeyboard, setKey } from '../src/lib/cppGraphics.js';
 
 const build = async (source) => {
   const result = await compileCpp([{ name: 'main.cpp', content: source }]);
@@ -98,4 +99,22 @@ test('animates across files and reads the mouse', async () => {
   const run = await runWasi(result.wasm, { mouse, onTick: () => mouse.x++ });
   assert.equal(run.stdout, 'x2 x3 x4 ');
   assert.equal(run.exitCode, 0);
+});
+
+test('reads the keyboard with <clovercode/canvas>', async () => {
+  const result = await compileCpp([
+    {
+      name: 'main.cpp',
+      content: `#include <clovercode/canvas>
+        #include <cstdio>
+        int main() {
+          std::printf("%d%d", clover::key_down("a"), clover::key_down("Space"));
+        }`,
+    },
+  ]);
+  assert.ok(result.ok, result.diagnostics);
+  const keyboard = createKeyboard();
+  setKey(keyboard, 'KeyA', true);
+  const run = await runWasi(result.wasm, { keyboard });
+  assert.equal(run.stdout, '10');
 });

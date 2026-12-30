@@ -21,7 +21,7 @@ export const MAX_OUTPUT = 100_000;
  */
 export async function runWasi(
   wasm,
-  { stdin = '', onOutput, onFrame, onTick, mouse } = {},
+  { stdin = '', onOutput, onFrame, onTick, mouse, keyboard } = {},
 ) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
@@ -47,7 +47,7 @@ export async function runWasi(
   );
 
   let memory;
-  const graphics = createGraphics(() => memory, onFrame, mouse);
+  const graphics = createGraphics(() => memory, onFrame, mouse, keyboard);
 
   try {
     const { instance } = await WebAssembly.instantiate(wasm, {
@@ -59,12 +59,13 @@ export async function runWasi(
       result.exitCode = wasi.start(instance);
     } catch (error) {
       if (error !== ANIMATE) throw error;
-      // Pausing between frames lets mouse messages reach the worker.
+      // Pausing between frames lets mouse and key messages reach the worker.
       // This ends when the program exits or crashes, or the worker is stopped.
       for (;;) {
         graphics.flush();
         onTick?.();
         await new Promise((resolve) => setTimeout(resolve, 16));
+        graphics.nextFrame();
         instance.exports.clover_frame();
       }
     }
