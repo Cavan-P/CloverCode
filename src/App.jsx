@@ -183,9 +183,6 @@ function Nav() {
         active = false;
       };
 
-    // set opening menu to false each time we switch pages
-    setMobileMenuOpen(false);
-
     supabase
       .rpc('is_project_moderator')
       .then(({ data, error: queryError }) => {
@@ -289,6 +286,9 @@ function Nav() {
           id="primary-nav"
           className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`}
           aria-label="Main navigation"
+          onClick={(event) => {
+            if (event.target.closest('a[href]')) setMobileMenuOpen(false);
+          }}
         >
           <NavLink to="/browse" end>
             Browse Projects
@@ -443,6 +443,7 @@ function Nav() {
                   type="button"
                   onClick={(event) => {
                     event.currentTarget.closest('details').open = false;
+                    setMobileMenuOpen(false);
                     signOut();
                   }}
                 >
