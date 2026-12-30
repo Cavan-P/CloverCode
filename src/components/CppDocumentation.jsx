@@ -28,9 +28,11 @@ export default function CppDocumentation() {
       <section className="docs-category">
         <h3>Running a program</h3>
         <p>
-          Press Run to compile and start your program. Press Stop to end it.
-          Compile errors are listed under the input box and underlined in the
-          editor.
+          Press Run, below the editor, to compile and start your program. Press
+          Stop to end it. Compile errors are listed under the input box and
+          underlined in the editor. The thumbnail of a saved project is what is
+          on the canvas when you save, so run it first. A program that has drawn
+          nothing shows its code instead.
         </p>
       </section>
 
