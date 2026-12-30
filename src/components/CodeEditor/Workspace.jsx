@@ -23,6 +23,7 @@ import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
 import { editorTabKey } from '../../lib/editorTabKey';
+import { editorIndentGuides } from '../../lib/editorIndentGuides';
 import { editorLineScroll } from '../../lib/editorLineScroll';
 import { watLanguage } from '../../lib/watLanguage';
 import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
@@ -404,7 +405,7 @@ export default function Workspace({ type, data, children }) {
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
       editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorUnfoldScroll, editorDocComments, EditorView.lineWrapping, saveKeymap,
-      indentExtensions, editorTabKey, editorLineScroll,
+      indentExtensions, editorTabKey, editorLineScroll, editorIndentGuides
     ],
     [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
