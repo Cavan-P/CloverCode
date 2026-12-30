@@ -86,7 +86,7 @@ const trendScore = comment => {
  * 
  * @param {Object[]} threads 
  * @param {'top' | 'trending'} commentSort 
- * @returns 
+ * @returns {Object[]}
  */
 export function sortThreads(threads, commentSort) {
   return [...threads].sort((left, right) => {

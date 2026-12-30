@@ -21,7 +21,7 @@ export function ignoreRedirectExpiry(win = globalThis.window) {
 
 /**
  * `fetch` that removes `expires_at` from sign-in and token refresh responses.
- * @type {typeof fetch}
+ * @type {Function}
  */
 export async function clockSafeFetch(input, init) {
   const response = await fetch(input, init);
