@@ -110,9 +110,11 @@ test('documentation follows program renderer, legacy wrappers and active web fil
     ),
     'glsl',
   );
-  assert.equal(
-    documentationSections.filter((section) => section.available).length,
-    1,
+  assert.deepEqual(
+    documentationSections
+      .filter((section) => section.available)
+      .map((section) => section.id),
+    ['processingjs', 'wat'],
   );
 });
 
@@ -131,6 +133,59 @@ test('reference has all thirteen categories and unique, URL-safe entries', () =>
     assert.equal(findProcessingEntry(item.id).signature, item.signature);
   }
   assert.equal(findProcessingEntry('missing'), undefined);
+});
+
+test('Environment lists multiplayer after music and the example works before and after connecting', () => {
+  const [group] = filterProcessingCategories('Clover.multiplayer.join');
+  assert.equal(group.id, 'environment');
+  const item = group.entries[0];
+  const entries = processingCategories.find(
+    (category) => category.id === group.id,
+  ).entries;
+  assert.equal(entries[entries.indexOf(item) - 1].id, 'playMusic');
+  const dots = [];
+  const updates = [];
+  const handlers = {};
+  const room = {
+    id: 'self',
+    connected: false,
+    on(name, fn) {
+      handlers[name] = fn;
+    },
+    update({ x, y }) {
+      updates.push([x, y]);
+    },
+    getPlayers() {
+      return { self: { x: 20, y: 30 }, joining: {}, friend: { x: 40, y: 50 } };
+    },
+  };
+  const sketch = {
+    Clover: { multiplayer: { join: () => room } },
+    mouseX: 20,
+    mouseY: 30,
+    width: 400,
+    background() {
+      dots.length = 0;
+    },
+    fill() {},
+    noStroke() {},
+    text() {},
+    ellipse(x, y) {
+      dots.push([x, y]);
+    },
+  };
+  runInNewContext(processingExampleSource(item), sketch);
+  sketch.draw();
+  assert.deepEqual(dots, [[20, 30]]);
+  assert.deepEqual(updates, []);
+  room.connected = true;
+  handlers.ready();
+  sketch.draw();
+  assert.deepEqual(dots, [
+    [20, 30],
+    [40, 50],
+  ]);
+  assert.deepEqual(updates, [[20, 30]]);
 });
 
 test('each example is syntactically valid JavaScript and selects ProcessingJS', () => {
@@ -460,7 +515,7 @@ test('each linked detail page starts with its own editable, sandboxed example; t
       );
       assert.match(
         output,
-        /sandbox="allow-scripts"/,
+        /sandbox="allow-scripts allow-pointer-lock"/,
         `${item.id}: preview remains isolated`,
       );
       assert.match(
@@ -518,7 +573,9 @@ test('each linked detail page starts with its own editable, sandboxed example; t
     for (const section of documentationSections) {
       const output = renderSection({ sectionId: section.id });
       assert.ok(output.includes(`/docs/${section.id}`));
-      if (section.available) assert.match(output, /Search the reference/);
+      if (section.id === 'wat')
+        assert.match(output, /WebAssembly Text \(WAT\)/);
+      else if (section.available) assert.match(output, /Search the reference/);
       else {
         assert.match(output, /In development/);
         assert.ok(!output.includes('Search the reference'));

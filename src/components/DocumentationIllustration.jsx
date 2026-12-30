@@ -106,6 +106,13 @@ const icons = {
       <ellipse cx="55" cy="47" rx="8" ry="6" fill="currentColor" />
     </g>
   ),
+  'Clover.multiplayer': (
+    <g fill="none">
+      <circle cx="21" cy="30" r="9" />
+      <circle cx="59" cy="30" r="9" />
+      <path d="M6 57a15 15 0 0 1 30 0M44 57a15 15 0 0 1 30 0M28 15q12-9 24 0M33 21q7-5 14 0" />
+    </g>
+  ),
   random: (
     <>
       <rect x="15" y="13" width="50" height="50" rx="10" />

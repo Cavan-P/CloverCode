@@ -1,5 +1,58 @@
-// Injected into the sandbox (and the Canvas 2D worker) as a classic script.
-// The enclosing CloverCode page owns the socket, project selection and session.
+/**
+ * The embedded preview exposes `Clover.multiplayer` to ProcessingJS, p5.js,
+ * Canvas 2D workers and HTML scripts. Sign in and save the project first.
+ * The enclosing page owns the socket and session. Each browser runs its own game.
+ * @module lib/multiplayer
+ */
+
+/**
+ * Call `Clover.multiplayer.join()` once outside the draw loop. A public room
+ * holds up to 12 players in the same project. Pass a private room code to join
+ * by invitation. Rejoining gives you a fresh player ID.
+ * @function join
+ * @param {string|Object} [options] Invite code, or an object with `mode` and optional `code`.
+ * Modes are `public` (default), `private` (create) and `invite` (join by code).
+ * @returns {module:lib/multiplayer~Room} A room handle that connects asynchronously.
+ * @example
+ * var room = Clover.multiplayer.join();
+ * room.on('ready', function () { room.update({ x: 20, y: 40 }); });
+ * room.on('close', function (reason) { console.log(reason); });
+ */
+
+/**
+ * Call `Clover.multiplayer.create()` to host a private game. Read `room.code`
+ * after ready and share it privately. Anyone with the code in the same project
+ * can use `Clover.multiplayer.join(code)` until the room empties.
+ * @function create
+ * @returns {module:lib/multiplayer~Room} A connecting private room handle.
+ */
+
+/**
+ * Updates and events carry at most 16 named numeric or boolean fields and
+ * 384 bytes of JSON. Every listener returns a function that unsubscribes it.
+ * @typedef {Object} Room
+ * @property {boolean} connected True after ready and before close.
+ * @property {?string} id Your temporary player ID.
+ * @property {?string} roomId Unique room ID, separate from the invite code.
+ * @property {?string} code Private invite code, or null in a public room.
+ * @property {?number} capacity Maximum players, available after ready.
+ * @property {?string} host Current host ID. The next player takes over on departure.
+ * @property {boolean} isHost Whether this client currently hosts the room.
+ * @property {?number} ping Round-trip time to the relay in milliseconds, once measured.
+ * @property {boolean} interpolation Smooth remote positions. Defaults to true.
+ * @property {boolean} prediction Use vx, vy and vz in units per second to predict up to 75 ms ahead. Defaults to true.
+ * @property {Function} update `room.update(data)` replaces your full shared state. The latest update waits for ready.
+ * @property {Function} getPlayers `room.getPlayers()` returns an ID-keyed map with smoothed positions. A new player can have no fields yet.
+ * @property {Function} send `room.send(name, data)` broadcasts an event to others. Returns false while disconnected.
+ * @property {Function} on `room.on(name, fn)` handles ready (room), close (reason), state, join, leave or event.
+ * @property {Function} onState `fn(snapshot)` receives raw snapshot.players and snapshot.host.
+ * @property {Function} onJoin `fn(id)` receives arriving players, including the initial roster.
+ * @property {Function} onLeave `fn(id)` receives departing players.
+ * @property {Function} onEvent `fn(name, data, senderId)` receives another player's event.
+ * @property {Function} leave `room.leave()` closes this connection. Use join again to reconnect.
+ */
+
+// The body is serialized into the sandbox and the Canvas 2D worker.
 function installMultiplayer() {
   function join(options = {}) {
     const { port1: port, port2 } = new MessageChannel();

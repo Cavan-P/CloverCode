@@ -1,8 +1,18 @@
-// Only the parent can select a relay, authenticate or choose a project.
+/**
+ * Trusted page bridge for the preview multiplayer API.
+ * @module lib/multiplayerBridge
+ */
 const endpoint =
   import.meta.env.VITE_MULTIPLAYER_URL ||
   'wss://spektor.taild05e52.ts.net:8443/preview-rooms/ws';
 
+/**
+ * Listen for a join request from this preview. Only the enclosing page
+ * selects the project, authenticates and opens a relay socket.
+ * @param {HTMLIFrameElement} frame Sandboxed project preview.
+ * @param {string} [project] Saved project ID. Unsaved previews receive a close reason.
+ * @returns {Function} Disconnect and remove listeners on reload or unmount.
+ */
 export function bindMultiplayer(frame, project) {
   let disconnect;
   function request(event) {
