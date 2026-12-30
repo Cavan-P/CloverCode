@@ -38,7 +38,10 @@ export async function getScores({
     const session = await sessionFor(supabase, userId);
     headers.Authorization = 'Bearer ' + session.access_token;
   }
-  return scoreRequest(scoreUrl('/scores', server, offset), { headers, signal });
+  return scoreRequest(scoreUrl('/scores', server, offset, 10), {
+    headers,
+    signal,
+  });
 }
 
 // Returns immediately so the caller can stop even during the session lookup.

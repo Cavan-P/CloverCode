@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { slipstream } from '../src/arcade/slipstream/client.js';
+import { scoreUrl } from '../src/arcade/scoreRequest.js';
+
+test('Arcade score requests show the top 10 scores', () => {
+  assert.equal(
+    scoreUrl('/scores', 'https://arcade.example', null, 10).href,
+    'https://arcade.example/scores?limit=10',
+  );
+});
 
 test('SLIPSTREAM keeps the game path on a shared Arcade host', async (t) => {
   const session = { user: { id: 'player' }, access_token: 'fixture' };
