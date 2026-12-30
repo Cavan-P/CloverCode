@@ -7,6 +7,7 @@ import CodeEditor from '../components/CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
 import { DEFAULT_CPP_FILES } from '../lib/cppProject';
 import { useProfileStatus } from '../App';
+import ProjectLowerSection from '../components/LazyProjectLowerSection';
 
 /**
  * Editor page with an unsaved C++ draft.
@@ -16,6 +17,7 @@ import { useProfileStatus } from '../App';
 export default function EditorCpp() {
   const { session } = useAuth();
   const profileStatus = useProfileStatus(session?.user.id);
+  const [projectTab, setProjectTab] = useState('documentation');
   const [draft, setProject] = useState(() => ({
     title: 'New C++ Project',
     code: {
@@ -53,6 +55,18 @@ export default function EditorCpp() {
         setProject={setProject}
         currentUserId={userId}
         openHelpRequests={false}
+      />
+      <ProjectLowerSection
+        documentationSection="cpp"
+        isNew={true}
+        isPublished={false}
+        identity={{
+          project,
+          currentUserId: userId,
+          session,
+          profile: profileStatus,
+        }}
+        tabs={{ projectTab, setProjectTab }}
       />
     </main>
   );

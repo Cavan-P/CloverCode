@@ -54,8 +54,9 @@ int main() {
       <section className="docs-category">
         <h3>Several files</h3>
         <p>
-          Every .cpp, .cc and .cxx file is compiled and linked together. Put
-          shared declarations in a header and include it.
+          Press the + button beside the file tabs to add a file. Every .cpp, .cc
+          and .cxx file is compiled and linked together. Put shared declarations
+          in a header and include it.
         </p>
         {code(`// math.h
 int square(int n);

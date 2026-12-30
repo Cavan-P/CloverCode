@@ -750,7 +750,9 @@ export default function Workspace({ type, data, children }) {
                 ? 'WebAssembly and JavaScript editor'
                 : type === 'shader'
                   ? 'Shader editor'
-                  : 'HTML project editor'
+                  : type === 'cpp'
+                    ? 'C++ editor'
+                    : 'HTML project editor'
           }
         >
           <div className="panel-heading">

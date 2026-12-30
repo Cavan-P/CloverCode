@@ -11,12 +11,29 @@ export const DEFAULT_CPP_FILES = [
     name: 'main.cpp',
     content: `#include <iostream>
 #include <string>
+#include "greet.h"
 
 int main() {
     std::string name;
     std::getline(std::cin, name);
-    if (name.empty()) name = "world";
-    std::cout << "Hello, " << name << "!\\n";
+    std::cout << greet(name) << "\\n";
+}
+`,
+  },
+  {
+    name: 'greet.h',
+    content: `#pragma once
+#include <string>
+
+std::string greet(const std::string& name);
+`,
+  },
+  {
+    name: 'greet.cpp',
+    content: `#include "greet.h"
+
+std::string greet(const std::string& name) {
+    return "Hello, " + (name.empty() ? std::string("world") : name) + "!";
 }
 `,
   },
