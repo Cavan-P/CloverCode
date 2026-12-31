@@ -55,6 +55,32 @@ const musicNotes = [
   },
 ];
 
+const multiplayerNotes = [
+  {
+    title: 'Try it with a friend',
+    items: [
+      'Move your mouse to steer the green dot. Sign in, save this example and have a signed-in friend open the same project. Each spin-off has its own rooms.',
+      'Call Clover.multiplayer.join() once outside draw to join a public room of up to 12 players. Call room.leave() to disconnect.',
+      'For a private game, use Clover.multiplayer.create() instead. When the ready event fires, share room.code privately. Your friend joins with Clover.multiplayer.join(code).',
+    ],
+  },
+  {
+    title: 'Share movement and actions',
+    items: [
+      'room.update(data) replaces your shared fields. Send up to 16 numbers or booleans per update or event, within 384 bytes. Never send personal information.',
+      'room.getPlayers() returns players by ID with smoothed positions. Your ID is room.id. Include vx and vy in pixels per second for movement prediction.',
+      'Once connected, send a one-time action with room.send("jump", { power: 3 }). Other players listen with room.onEvent(function(name, data, senderId) { ... }).',
+    ],
+  },
+  {
+    title: 'Track the room',
+    items: [
+      'room.onState(fn) receives the latest players and host. room.onJoin(fn) and room.onLeave(fn) receive player IDs. Each listener returns a function you can call to unsubscribe.',
+      'Check room.isHost to decide who controls shared objects. The next player becomes host when the host leaves. Preview scores are unverified.',
+    ],
+  },
+];
+
 export const processingCategories = [
   {
     id: 'shapes',
@@ -312,6 +338,42 @@ export const processingCategories = [
         'Play or resume background music. Options are loop, volume (0–1), restart, fadeIn, and fadeOut (seconds).',
         'var music = getMusic("electro/alexzavesa-cyberpunk");\ntextSize(22);\ntext("Click to play or resume", 55, 180);\ntext("Press a key to pause", 65, 220);\nmouseClicked = function() {\n    playMusic(music, { loop: true, volume: 0.4, fadeIn: 1.2, fadeOut: 0.5 });\n};\nkeyPressed = function() {\n    pauseMusic(music);\n};',
         musicNotes,
+      ),
+      entry(
+        'Clover.multiplayer',
+        'Clover.multiplayer.join()',
+        'Play together in a saved project. Share your position and draw other players as blue dots.',
+        `var room = Clover.multiplayer.join();
+var message = "Joining...";
+
+room.on("ready", function() {
+    message = "You are green. Other players are blue.";
+});
+room.on("close", function(reason) {
+    message = reason;
+});
+
+draw = function() {
+    background(15, 23, 36);
+    noStroke();
+    fill(92, 235, 156);
+    ellipse(mouseX, mouseY, 28, 28);
+    fill(255);
+    text(message, 12, 12, width - 24, 50);
+
+    if (!room.connected) { return; }
+    room.update({ x: mouseX, y: mouseY });
+    var players = room.getPlayers();
+    fill(92, 173, 255);
+    for (var id in players) {
+        var other = players[id];
+        if (id !== room.id && typeof other.x === "number" &&
+                typeof other.y === "number") {
+            ellipse(other.x, other.y, 28, 28);
+        }
+    }
+};`,
+        multiplayerNotes,
       ),
       entry(
         'Program.restart',
