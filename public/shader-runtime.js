@@ -673,8 +673,7 @@ void main() {
       bufferTargets = captureTargets;
       targetsInitialized = true;
 
-      //Drawing out requested number of frames, with a breakout as anti-freeze.
-      //Maybe not the best, look later Bearkirb, but it has worked for me in the past.
+      // Yield periodically so long frame exports do not block the browser.
       for (let frame = 0; frame < frameTotal; frame += 1) {
         frameCount = frame;
         const time = requestedTime === null

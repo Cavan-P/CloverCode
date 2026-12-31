@@ -1,4 +1,3 @@
-// Make a default file that makes usage clear, but leaves most of the work to the docs that need to be written.  Bearkirb edit this for a feeling of accomplishment later.
 import { normalizeFileName, sortFilesForTabs } from './projectFiles.js';
 
 export const DEFAULT_WAT_FILES = [
