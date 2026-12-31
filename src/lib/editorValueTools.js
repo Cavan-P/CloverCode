@@ -129,6 +129,26 @@ export function valueToolTarget(state) {
       };
     }
   }
+
+  //CSS hex colors
+  const cssColor = [node, right].find((item) => item.name === 'ColorLiteral');
+  if (cssColor) {
+    let hex = state.sliceDoc(cssColor.from, cssColor.to);
+
+    if (hex.length === 4) hex = hex.replace(/[\da-f]/gi, '$&$&');
+
+    const rgb = hexRgb(hex.slice(0, 7));
+    if (!rgb) return null;
+
+    return {
+      kind: 'color',
+      format: 'hex',
+      from: cssColor.from,
+      to: Math.min(cssColor.to, cssColor.from + 7),
+      rgb,
+    };
+  }
+
   if (
     ancestors.some((item) => /Comment|String|Template|RegExp/.test(item.name))
   )
