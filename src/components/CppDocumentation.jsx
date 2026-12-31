@@ -25,6 +25,30 @@ export default function CppDocumentation() {
         the first run downloads the compiler and takes longer.
       </p>
 
+      <nav className="docs-official-links" aria-label="Official C++ references">
+        <a href="https://isocpp.org/" target="_blank" rel="noopener noreferrer">
+          Standard C++ Foundation ↗
+        </a>
+        <a
+          href="https://clang.llvm.org/docs/UsersManual.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Clang user’s manual ↗
+        </a>
+        <a
+          href="https://libcxx.llvm.org/Status/Cxx20.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          LLVM libc++ C++20 support ↗
+        </a>
+      </nav>
+      <p>
+        Use the official references for standard C++. The following notes
+        describe CloverCode’s browser environment and custom helpers.
+      </p>
+
       <section className="docs-category">
         <h3>Running a program</h3>
         <p>
@@ -99,13 +123,72 @@ int main() {
       </section>
 
       <section className="docs-category">
+        <h3>Bundled images, sounds, and music</h3>
+        <p>
+          Include <code>&lt;clovercode/canvas&gt;</code>. Use bundled asset
+          names, not file paths or remote URLs. Images load asynchronously and
+          redraw when ready.
+        </p>
+        <ul>
+          <li>
+            <code>clover::image(name, x, y, width, height)</code> draws a
+            bundled avatar image.
+          </li>
+          <li>
+            <code>clover::playSound(name, volume = 1)</code> plays an effect
+            from the beginning. Volume is between 0 and 1.
+          </li>
+          <li>
+            <code>clover::playMusic(name, volume = 0.4, loop = true)</code>{' '}
+            starts or resumes a background track.
+          </li>
+          <li>
+            <code>clover::pauseMusic()</code> pauses;{' '}
+            <code>clover::stopMusic()</code> also rewinds.
+          </li>
+        </ul>
+        {code(`#include <clovercode/canvas>
+
+void frame() {
+    clover::clear(0x10231a);
+    clover::image("avatars/cloverGreen", 150, 100, 100, 100);
+    if (clover::key_pressed("Space")) {
+        clover::playSound("retro/coin", 0.5);
+        clover::playMusic("arcade/stage-1", 0.3, true);
+    }
+    if (clover::key_pressed("p")) clover::pauseMusic();
+    if (clover::key_pressed("s")) clover::stopMusic();
+}
+
+int main() { clover::animate(frame); }`)}
+        <p>
+          Click the canvas and press Space to trigger audio. If your browser
+          blocks playback, click and trigger it again. Playback stops when the
+          program finishes, is stopped, is rerun, or the editor closes. Use{' '}
+          <code>animate()</code> to keep a music program running.
+        </p>
+        <p>
+          These are CloverCode helpers, not standard C++, SDL, or OpenGL APIs.
+          Only bundled assets are allowed. Each run caches up to 64 images and
+          32 effects; rapid sound triggers are rate-limited.
+        </p>
+        <Link to="/docs/processingjs/image">Bundled avatar image library</Link>
+        {' · '}
+        <Link to="/docs/processingjs/playSound">Sound library and preview</Link>
+        {' · '}
+        <Link to="/docs/processingjs/playMusic">Music library and credits</Link>
+      </section>
+
+      <section className="docs-category">
         <h3>Limits</h3>
         <ul>
           <li>Exceptions (try, catch and throw) are not available.</li>
           <li>Programs cannot open files or use the network.</li>
           <li>Threads are not supported.</li>
           <li>
-            A run stops after 10 seconds or about 100,000 bytes of output.
+            Console runs stop after 10 seconds or about 100,000 bytes of output.
+            Drawing extends the time limit to a minute; animate() runs until
+            Stop unless a frame stalls for five seconds.
           </li>
         </ul>
       </section>

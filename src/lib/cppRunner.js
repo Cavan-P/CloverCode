@@ -43,7 +43,7 @@ export function createCppRunner({
 
   function run(
     files,
-    { stdin = '', onStatus, onProgress, onOutput, onFrame } = {},
+    { stdin = '', onStatus, onProgress, onOutput, onFrame, onMedia } = {},
   ) {
     stop();
     return new Promise((resolve) => {
@@ -96,6 +96,8 @@ export function createCppRunner({
           } else if (data.type === 'tick') {
             clearTimeout(timer);
             timer = setTimeout(() => cancel('timeout'), stallTimeoutMs);
+          } else if (data.type === 'media') {
+            onMedia?.(data.command);
           } else if (data.type === 'output') {
             result[data.stream] += data.text;
             onOutput?.(data.stream, data.text);

@@ -56,6 +56,8 @@ CLOVER_IMPORT("mouse_down") int mouse_down();
 CLOVER_IMPORT("key_down") int key_down(const char* key, unsigned length);
 CLOVER_IMPORT("key_pressed") int key_pressed(const char* key, unsigned length);
 CLOVER_IMPORT("loop") void loop();
+CLOVER_IMPORT("image") void image(const char* name, unsigned length, double x, double y, double w, double h);
+CLOVER_IMPORT("audio") void audio(int action, const char* name, unsigned length, double volume, int loop);
 inline void (*frame_function)() = nullptr;
 }
 
@@ -90,6 +92,17 @@ inline void triangle(double x1, double y1, double x2, double y2, double x3, doub
 }
 // Shows what you drew, then waits (up to 1000 ms).
 inline void present(double ms = 16) { detail::present(ms); }
+inline void image(const char* name, double x, double y, double w, double h) {
+    detail::image(name, std::strlen(name), x, y, w, h);
+}
+inline void playSound(const char* name, double volume = 1) {
+    detail::audio(0, name, std::strlen(name), volume, 0);
+}
+inline void playMusic(const char* name, double volume = 0.4, bool loop = true) {
+    detail::audio(1, name, std::strlen(name), volume, loop);
+}
+inline void pauseMusic() { detail::audio(2, "", 0, 0, 0); }
+inline void stopMusic() { detail::audio(3, "", 0, 0, 0); }
 }
 
 namespace clover {
@@ -127,9 +140,11 @@ export function createGraphics(
   onFrame,
   mouse = { x: 0, y: 0, down: false },
   keyboard = createKeyboard(),
+  onMedia,
 ) {
   let commands = [];
   let last = -Infinity;
+  let mediaCommands = 0;
 
   const add = (command) => {
     if (commands.length < MAX_COMMANDS) commands.push(command);
@@ -137,6 +152,7 @@ export function createGraphics(
   const flush = () => {
     if (commands.length) onFrame?.(commands);
     commands = [];
+    mediaCommands = 0;
   };
   // Blocking is fine: programs run in a worker that can be terminated.
   const waitUntil = (time) => {
@@ -169,6 +185,19 @@ export function createGraphics(
       const string = readString(pointer, length, MAX_TEXT_BYTES);
       add(['text', x, y, string, size, color]);
     },
+    image: (pointer, length, x, y, w, h) => {
+      add(['image', readString(pointer, length, 160), x, y, w, h]);
+    },
+    audio: (action, pointer, length, volume, loop) => {
+      if (++mediaCommands > 32) return;
+      if (![0, 1, 2, 3].includes(action)) return;
+      onMedia?.({
+        action,
+        name: readString(pointer, length, 160),
+        volume: Math.max(0, Math.min(1, volume || 0)),
+        loop: Boolean(loop),
+      });
+    },
     mouse_x: () => mouse.x,
     mouse_y: () => mouse.y,
     mouse_down: () => (mouse.down ? 1 : 0),
@@ -197,11 +226,23 @@ const css = (color) => `#${(color & 0xffffff).toString(16).padStart(6, '0')}`;
  * @param {CanvasRenderingContext2D} context
  * @param {Array[]} commands
  */
-export function drawFrame(context, commands) {
+export function drawFrame(context, commands, images = new Map()) {
   for (const [name, ...args] of commands) {
     const color = css(args.at(-1) ?? 0);
     context.fillStyle = context.strokeStyle = color;
-    if (name === 'clear') context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    if (name === 'image') {
+      const [id, x, y, w, h] = args;
+      const image = images.get(id);
+      if (
+        image?.complete &&
+        image.naturalWidth &&
+        [x, y, w, h].every(Number.isFinite) &&
+        w > 0 &&
+        h > 0
+      )
+        context.drawImage(image, x, y, w, h);
+    } else if (name === 'clear')
+      context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     else if (name === 'rect') context.fillRect(...args.slice(0, 4));
     else if (name === 'circle') {
       const [x, y, radius] = args;

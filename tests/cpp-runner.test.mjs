@@ -28,6 +28,20 @@ function setup(run, options) {
 
 const prints = (send) => send({ type: 'output', stream: 'stdout', text: 'hi' });
 
+test('forwards media commands without treating them as program completion', async () => {
+  const command = { action: 0, name: 'retro/coin', volume: 0.5 };
+  const { runner } = setup((send) => {
+    send({ type: 'media', command });
+    send({ type: 'done', result: { exitCode: 0 } });
+  });
+  const received = [];
+  assert.equal(
+    (await runner.run([], { onMedia: (value) => received.push(value) })).status,
+    'ok',
+  );
+  assert.deepEqual(received, [command]);
+});
+
 test('reuses the compiler and replaces the program worker', async () => {
   const { runner, made } = setup((send) =>
     send({ type: 'done', result: { exitCode: 0 } }),

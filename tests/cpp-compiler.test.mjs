@@ -10,6 +10,31 @@ const build = async (source) => {
   return result.wasm;
 };
 
+test('bundled media helpers compile and cross the WASI bridge', async () => {
+  const wasm = await build(`#include <clovercode/canvas>
+int main() {
+  clover::image("avatars/cloverGreen", 10, 20, 100, 90);
+  clover::playSound("retro/coin", 0.5);
+  clover::playMusic("arcade/stage-1", 0.3, true);
+  clover::pauseMusic();
+  clover::stopMusic();
+}`);
+  const frames = [],
+    media = [];
+  const result = await runWasi(wasm, {
+    onFrame: (commands) => frames.push(...commands),
+    onMedia: (command) => media.push(command),
+  });
+  assert.equal(result.exitCode, 0, result.error);
+  assert.deepEqual(frames, [['image', 'avatars/cloverGreen', 10, 20, 100, 90]]);
+  assert.deepEqual(
+    media.map((command) => command.action),
+    [0, 1, 2, 3],
+  );
+  assert.equal(media[0].name, 'retro/coin');
+  assert.equal(media[1].loop, true);
+});
+
 test('compiles and runs the standard library with input', async () => {
   const wasm = await build(`
     #include <iostream>
