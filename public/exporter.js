@@ -32,14 +32,11 @@ SOFTWARE.
 	var loadID = Date.now();
 	window.currentLoad = loadID;
 
-	// Warn about Firefox - it has poor performance
-	(function() {
-		let warnedFirefox = !navigator.userAgent.toLowerCase().includes('firefox') || localStorage.getItem('warnedFirefox');
-		if (!warnedFirefox) {
-			alert("This game uses Processing.js, which has poor performance in Firefox. It is strongly recommended you open this in Chrome.");
-			localStorage.setItem('warnedFirefox', true);
-		}
-	})();
+	// Warn about Firefox - it has poor performance.
+	// The editor shows the warning, because storage in here is separate for each program.
+	if (navigator.userAgent.toLowerCase().includes('firefox')) {
+		parent.postMessage({ type: 'clover:firefox-warning' }, '*');
+	}
 
 	/**
 	 * @param {Function|string} func

@@ -3,7 +3,7 @@
  * @module components/CodeEditor/SaveButton
  */
 
-import { useAuth } from "../../../lib/AuthContext";
+import { useAuth } from '../../../lib/AuthContext';
 
 /**
  * Saves a new draft or an existing project editable by the signed-in user.
@@ -12,22 +12,39 @@ import { useAuth } from "../../../lib/AuthContext";
  * @memberof module:components/CodeEditor/SaveButton~
  * @returns {JSX.Element|null}
  */
-export default function SaveButton({ project, savingProject, editorReady, saveProgram }) {
+export default function SaveButton({
+  project,
+  savingProject,
+  editorReady,
+  saveProgram,
+  saveProjectStatus = '',
+}) {
   const { session } = useAuth();
 
   if (!project) return null;
   const userId = session?.user?.id;
   const isOwner = Boolean(userId && userId === project.author_id);
-  const isContributor = Boolean(userId && project.project_contributors?.some(
-    contributor => contributor.user_id === userId
-  ));
+  const isContributor = Boolean(
+    userId &&
+    project.project_contributors?.some(
+      (contributor) => contributor.user_id === userId,
+    ),
+  );
   if (!project.newly_made && !isOwner && !isContributor) return null;
 
-  const disabled = savingProject || !editorReady;
+  const disabled = savingProject || Boolean(saveProjectStatus) || !editorReady;
 
   return (
-    <button className="button-primary project-save-action" title="Save program (Ctrl+S / ⌘S)" aria-keyshortcuts="Control+s Meta+s" disabled={disabled} onClick={() => saveProgram()}>
-      {savingProject ? 'Saving…' : 'Save'}
+    <button
+      className="button-primary project-save-action"
+      title="Save program (Ctrl+S / ⌘S)"
+      aria-keyshortcuts="Control+s Meta+s"
+      aria-live="polite"
+      aria-busy={savingProject}
+      disabled={disabled}
+      onClick={() => saveProgram()}
+    >
+      {savingProject ? 'Saving…' : saveProjectStatus ? 'Saved!' : 'Save'}
     </button>
   );
 }

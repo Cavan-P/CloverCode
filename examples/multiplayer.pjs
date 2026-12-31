@@ -1,0 +1,23 @@
+///renderer:pjs
+// Save the project, then open the same project on another signed-in device.
+var room = Clover.multiplayer.join();
+var statusText = 'Joining...';
+room.on('ready', function() { statusText = 'Move your mouse'; });
+room.on('close', function(reason) { statusText = reason; });
+
+draw = function() {
+    background(15, 23, 36);
+    room.update({ x: mouseX, y: mouseY });
+    var players = room.getPlayers();
+    for (var id in players) {
+        var player = players[id];
+        if (typeof player.x === 'number') {
+            noStroke();
+            if (id === room.id) { fill(92, 235, 156); }
+            else { fill(92, 173, 255); }
+            ellipse(player.x, player.y, 30, 30);
+        }
+    }
+    fill(255);
+    text(statusText, 10, 20);
+};

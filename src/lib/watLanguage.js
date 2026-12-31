@@ -1,34 +1,142 @@
 import { StreamLanguage } from '@codemirror/language';
 //Lists from the wikis
 const keywords = new Set([
-  'module', 'func', 'param', 'result', 'local', 'global', 'type', 'import', 'export',
-  'memory', 'table', 'elem', 'data', 'tag', 'mut', 'start', 'then', 'else', 'block',
-  'loop', 'if', 'try', 'catch', 'catch_all', 'delegate', 'throw', 'rethrow',
-  'rec', 'sub', 'field', 'struct', 'array', 'shared', 'declare', 'item',
+  'module',
+  'func',
+  'param',
+  'result',
+  'local',
+  'global',
+  'type',
+  'import',
+  'export',
+  'memory',
+  'table',
+  'elem',
+  'data',
+  'tag',
+  'mut',
+  'start',
+  'then',
+  'else',
+  'block',
+  'loop',
+  'if',
+  'try',
+  'catch',
+  'catch_all',
+  'delegate',
+  'throw',
+  'rethrow',
+  'rec',
+  'sub',
+  'field',
+  'struct',
+  'array',
+  'shared',
+  'declare',
+  'item',
 ]);
 
 const operators = new Set([
-  'unreachable', 'nop', 'block', 'loop', 'if', 'else', 'end', 'br', 'br_if',
-  'br_table', 'br_on_null', 'br_on_non_null', 'br_on_cast', 'br_on_cast_fail',
-  'return', 'call', 'call_indirect', 'call_ref', 'return_call', 'return_call_indirect',
-  'return_call_ref', 'drop', 'select', 'throw', 'throw_ref', 'rethrow', 'try',
-  'try_table', 'catch', 'catch_all', 'delegate', 'atomic.fence',
+  'unreachable',
+  'nop',
+  'block',
+  'loop',
+  'if',
+  'else',
+  'end',
+  'br',
+  'br_if',
+  'br_table',
+  'br_on_null',
+  'br_on_non_null',
+  'br_on_cast',
+  'br_on_cast_fail',
+  'return',
+  'call',
+  'call_indirect',
+  'call_ref',
+  'return_call',
+  'return_call_indirect',
+  'return_call_ref',
+  'drop',
+  'select',
+  'throw',
+  'throw_ref',
+  'rethrow',
+  'try',
+  'try_table',
+  'catch',
+  'catch_all',
+  'delegate',
+  'atomic.fence',
 ]);
 
 const valueTypes = new Set([
-  'i8', 'i16', 'i32', 'i64', 'f16', 'f32', 'f64', 'v128',
-  'funcref', 'externref', 'exnref', 'anyref', 'eqref', 'i31ref', 'structref',
-  'arrayref', 'null', 'nullref', 'nullfuncref', 'nullexternref', 'nullexnref',
-  'none', 'nofunc', 'noextern', 'noexn', 'nocont', 'any', 'eq', 'i31',
-  'extern', 'exn', 'cont',
+  'i8',
+  'i16',
+  'i32',
+  'i64',
+  'f16',
+  'f32',
+  'f64',
+  'v128',
+  'funcref',
+  'externref',
+  'exnref',
+  'anyref',
+  'eqref',
+  'i31ref',
+  'structref',
+  'arrayref',
+  'null',
+  'nullref',
+  'nullfuncref',
+  'nullexternref',
+  'nullexnref',
+  'none',
+  'nofunc',
+  'noextern',
+  'noexn',
+  'nocont',
+  'any',
+  'eq',
+  'i31',
+  'extern',
+  'exn',
+  'cont',
 ]);
 
 const dottedOperatorPrefixes = new Set([
-  'i32', 'i64', 'f32', 'f64', 'v128',
-  'i8x16', 'i16x8', 'i32x4', 'i64x2', 'f32x4', 'f64x2',
-  'i8x32', 'i16x16', 'i32x8', 'i64x4', 'f32x8', 'f64x4',
-  'local', 'global', 'table', 'memory', 'elem', 'data', 'ref',
-  'struct', 'array', 'atomic', 'cont',
+  'i32',
+  'i64',
+  'f32',
+  'f64',
+  'v128',
+  'i8x16',
+  'i16x8',
+  'i32x4',
+  'i64x2',
+  'f32x4',
+  'f64x2',
+  'i8x32',
+  'i16x16',
+  'i32x8',
+  'i64x4',
+  'f32x8',
+  'f64x4',
+  'local',
+  'global',
+  'table',
+  'memory',
+  'elem',
+  'data',
+  'ref',
+  'struct',
+  'array',
+  'atomic',
+  'cont',
 ]);
 
 //Initialize the special possible chars
@@ -83,7 +191,14 @@ function markListHead(state) {
 function readAtom(stream) {
   while (!stream.eol()) {
     const char = stream.peek();
-    if (/\s/.test(char) || char === '(' || char === ')' || char === '"' || char === ';') break;
+    if (
+      /\s/.test(char) ||
+      char === '(' ||
+      char === ')' ||
+      char === '"' ||
+      char === ';'
+    )
+      break;
     stream.next();
   }
   return stream.current();
@@ -97,7 +212,8 @@ function tokenStyle(atom, isListHead) {
   if (keywords.has(atom) || operators.has(atom)) return 'keyword';
 
   const dot = atom.indexOf('.');
-  if (dot > 0 && dottedOperatorPrefixes.has(atom.slice(0, dot))) return 'keyword';
+  if (dot > 0 && dottedOperatorPrefixes.has(atom.slice(0, dot)))
+    return 'keyword';
   if (isListHead) return 'keyword';
   return null;
 }
