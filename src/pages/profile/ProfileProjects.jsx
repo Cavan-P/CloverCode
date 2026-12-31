@@ -5,6 +5,8 @@
 
 import ProgramCard from '../../components/ProgramCard';
 import useProgramCardDetails from '../../lib/useProgramCardDetails';
+import useProfileProgramCards from '../../lib/useProfileProgramCards';
+import ProgramCardsSkeleton from '../../components/ProgramCardsSkeleton';
 
 /**
  * @param {Object} props `data`: projects, session and profile.
@@ -12,8 +14,29 @@ import useProgramCardDetails from '../../lib/useProgramCardDetails';
  * @memberof module:pages/profile/ProfileProjects~
  */
 export default function ProfileProjects({ data }) {
-  const { visibleProjects, emptyProjectMessage, session, profile } = data;
-  const projects = useProgramCardDetails(visibleProjects);
+  const {
+    visibleProjects,
+    emptyProjectMessage,
+    session,
+    profile,
+    active = true,
+    lazyCards = false,
+  } = data;
+  const {
+    projects: cardProjects,
+    loading,
+    pending,
+    error,
+    moreRef,
+    loadMore,
+    hasMore,
+  } = useProfileProgramCards(
+    lazyCards ? visibleProjects : [],
+    active && lazyCards,
+  );
+  const projects = useProgramCardDetails(
+    lazyCards ? cardProjects : visibleProjects,
+  );
 
   return (
     <>
@@ -45,6 +68,28 @@ export default function ProfileProjects({ data }) {
               }
             />
           ))}
+        </div>
+      )}
+      {lazyCards && loading && pending > 0 && (
+        <ProgramCardsSkeleton count={pending} />
+      )}
+      {lazyCards && error && (
+        <p className="state-message state-error" role="alert">
+          {error}
+        </p>
+      )}
+      {lazyCards && (hasMore || error || loading) && (
+        <div className="project-load-more" ref={moreRef}>
+          <span role="status">{loading ? 'Loading programs…' : ''}</span>
+          {!loading && (
+            <button
+              className="button-secondary"
+              type="button"
+              onClick={loadMore}
+            >
+              {error ? 'Retry' : 'Load more'}
+            </button>
+          )}
         </div>
       )}
     </>

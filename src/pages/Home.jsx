@@ -5,10 +5,12 @@ import UiIcon from '../components/UiIcon';
  */
 import { useEffect, useRef, useState } from 'react';
 import ProgramCard from '../components/ProgramCard';
+import ProgramCardsSkeleton from '../components/ProgramCardsSkeleton';
 import useProgramCardDetails from '../lib/useProgramCardDetails';
 import { contentRequest } from '../lib/content-api';
+import { PROGRAM_PAGE_SIZE } from '../lib/programPagination';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = PROGRAM_PAGE_SIZE;
 const API_PAGE_SIZE = 12;
 
 const sortTabs = [
@@ -495,30 +497,7 @@ export default function Home() {
             </div>
           </div>
           {loading && projects.length === 0 && (
-            <div className="project-grid">
-              {(() => {
-                const out = [];
-
-                for (let i = 0; i < PAGE_SIZE; i++) {
-                  out.push(
-                    <article className="project-card" key={i}>
-                      <div
-                        className="project-card-preview loading"
-                        aria-label="loading"
-                      ></div>
-                      <div className="project-card-details">
-                        <h2 className="loading loading-text"></h2>
-                        <div className="project-card-author-row">
-                          <span className="project-card-author loading loading-text loading-author"></span>
-                          <span className="project-card-votes loading loading-text loading-votes"></span>
-                        </div>
-                      </div>
-                    </article>,
-                  );
-                }
-                return out;
-              })()}
-            </div>
+            <ProgramCardsSkeleton count={PAGE_SIZE} />
           )}
           {error && (
             <p className="state-message state-error" role="alert">

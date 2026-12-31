@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { contentId, contentRequest } from '../../../lib/content-api';
@@ -8,9 +8,12 @@ export default function StarButton({ project, setProjectActionError }) {
   const { session } = useAuth();
   const navigate = useNavigate();
 
-  const [starred, setStarred] = useState(null);
-  const [starredSource, setStarredSource] = useState(null);
+  const [favorite, setFavorite] = useState(null);
   const [starSaving, setStarSaving] = useState(false);
+  const savingRef = useRef(false);
+  const favoriteKey = `${project?.id}:${session?.user.id}`;
+  const loaded = favorite?.key === favoriteKey;
+  const starred = loaded && (favorite.legacy || favorite.fresh);
 
   // Load starring
   useEffect(() => {
@@ -29,38 +32,67 @@ export default function StarButton({ project, setProjectActionError }) {
     ])
       .then(([old, fresh]) => {
         if (!active) return;
-        setStarred(Boolean(old.data || fresh.viewerFavorite));
-        setStarredSource(
-          old.data ? 'legacy' : fresh.viewerFavorite ? 'v2' : null,
-        );
+        if (old.error) throw new Error(old.error.message);
+        setFavorite({
+          key: favoriteKey,
+          legacy: Boolean(old.data),
+          fresh: Boolean(fresh.viewerFavorite),
+        });
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active)
+          setProjectActionError(
+            `Could not load starred status: ${error.message}`,
+          );
+      });
     return () => {
       active = false;
     };
-  }, [project?.id, session?.user.id]);
+  }, [project?.id, session, favoriteKey, setProjectActionError]);
 
   /**
-   * Adds or removes a favorite. Older favorites are read-only.
+   * Adds a favorite or removes it from every store where it is saved.
    * @function toggleStar
    * @memberof module:pages/Project~
    */
   async function toggleStar() {
-    if (!project || starSaving) return;
+    if (!project || savingRef.current) return;
     if (!session) {
       navigate('/login');
       return;
     }
+    if (!loaded) return;
 
+    savingRef.current = true;
     setStarSaving(true);
     setProjectActionError('');
 
     try {
-      if (starred && starredSource === 'legacy') {
-        throw new Error(
-          'Older favorites are temporarily read-only. Your saved program is preserved.',
+      if (starred && favorite.legacy) {
+        const { error } = await supabase
+          .from('project_favorites')
+          .delete()
+          .eq('project_id', project.id)
+          .eq('user_id', session.user.id);
+        if (error) throw new Error(error.message);
+        const remaining = await supabase
+          .from('project_favorites')
+          .select('project_id')
+          .eq('project_id', project.id)
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+        if (remaining.error) throw new Error(remaining.error.message);
+        if (remaining.data)
+          throw new Error(
+            'This older star could not be removed. Please try again.',
+          );
+        setFavorite((current) =>
+          current?.key === favoriteKey
+            ? { ...current, legacy: false }
+            : current,
         );
-      } else {
+      }
+      if (!starred || favorite.fresh) {
         await contentRequest(
           `/api/v2/projects/${contentId(project.id)}/favorite`,
           {
@@ -69,12 +101,13 @@ export default function StarButton({ project, setProjectActionError }) {
           },
         );
       }
-      setStarred(!starred);
-      setStarredSource(starred ? null : 'v2');
+      setFavorite({ key: favoriteKey, legacy: false, fresh: !starred });
     } catch (error) {
       setProjectActionError(error.message);
+    } finally {
+      savingRef.current = false;
+      setStarSaving(false);
     }
-    setStarSaving(false);
   }
 
   return (
@@ -82,14 +115,8 @@ export default function StarButton({ project, setProjectActionError }) {
       type="button"
       className="button-secondary project-heading-star"
       onClick={toggleStar}
-      disabled={starSaving || (starred && starredSource === 'legacy')}
-      title={
-        starred && starredSource === 'legacy'
-          ? 'Older favorites are temporarily read-only'
-          : starred
-            ? 'Remove star'
-            : 'Star this program'
-      }
+      disabled={starSaving || Boolean(session && !loaded)}
+      title={starred ? 'Remove star' : 'Star this program'}
       aria-pressed={starred}
       aria-label={
         starred
@@ -100,7 +127,15 @@ export default function StarButton({ project, setProjectActionError }) {
       <svg className="project-star-icon" aria-hidden="true" viewBox="0 0 24 24">
         <path d="M12 2.8l2.78 5.63 6.22.9-4.5 4.39 1.06 6.2L12 17.02l-5.56 2.9 1.06-6.2L3 9.33l6.22-.9L12 2.8z" />
       </svg>
-      <span>{starred ? 'Starred' : 'Star'}</span>
+      <span>
+        {starSaving
+          ? 'Saving…'
+          : starred
+            ? 'Unstar'
+            : session && !loaded
+              ? 'Loading…'
+              : 'Star'}
+      </span>
     </button>
   );
 }

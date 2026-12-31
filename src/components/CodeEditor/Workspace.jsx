@@ -12,7 +12,13 @@ import {
 } from 'react';
 import CodeMirror from './SourceEditor';
 import SandboxPreview from '../SandboxPreview';
+import { setDiagnostics } from '@codemirror/lint';
+import { cppDiagnostics } from '../../lib/cppDiagnostics';
+import CppOutput from './CppOutput';
+import MobileTabs from './MobileTabs';
+import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
+import { cpp } from '@codemirror/lang-cpp';
 import { css as cssLang } from '@codemirror/lang-css';
 import { html as htmlLang } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
@@ -54,6 +60,19 @@ function savedIndentSize() {
     return 2;
   }
 }
+
+const GUIDES_STORAGE_KEY = 'clover:indent-guides';
+/**
+ * @returns {boolean} Whether to show indent guides.  On by default
+ */
+function savedIndentGuides() {
+  try {
+    return localStorage.getItem(GUIDES_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 const editorFoldKeymap = Prec.highest(
   keymap.of([{ key: 'Ctrl-Alt-0', run: foldAll, preventDefault: true }]),
 );
@@ -99,6 +118,12 @@ function getExtensionsForFile(fileName, isJsMode) {
       return [glslLang()];
     case 'wat':
       return [watLanguage];
+    case 'cpp':
+    case 'cc':
+    case 'cxx':
+    case 'h':
+    case 'hpp':
+      return [cpp()];
     default:
       return [];
   }
@@ -121,6 +146,7 @@ export default function Workspace({ type, data, children }) {
     setSaveProjectStatus,
     previewVersion,
     previewRef,
+    cppRef,
     projectId,
     viewerId,
     liveCode,
@@ -132,6 +158,7 @@ export default function Workspace({ type, data, children }) {
     addFile,
     renameFile,
     deleteFile,
+    moveFile,
     jsRenderer = 'p5',
     changeJsRenderer,
     shaderBufferOptions = {},
@@ -143,8 +170,11 @@ export default function Workspace({ type, data, children }) {
 
   const editorTheme = useEditorTheme();
   const [indentSize, setIndentSize] = useState(savedIndentSize);
+  const [showGuides, setShowGuides] = useState(savedIndentGuides);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
+  const [editorView, setEditorView] = useState(null);
+  const [compilerOutput, setCompilerOutput] = useState('');
   const workspaceId = useId();
   const titleId = `${workspaceId}-title`;
   const workspaceActive = data.workspaceActive ?? true;
@@ -203,6 +233,43 @@ export default function Workspace({ type, data, children }) {
   const visibleFiles = files.filter(
     (file) => !hiddenFileNames.has(file.name.toLowerCase()),
   );
+
+  const fileTabsRef = useRef(null);
+  const [fileDrag, setFileDrag] = useState(null);
+  const otherFiles = visibleFiles.filter(
+    (file) => file.name !== fileDrag?.name,
+  );
+  const dropAfter =
+    fileDrag?.index != null ? otherFiles[fileDrag.index - 1]?.name : null;
+
+  /**
+   * Works out where a dragged tab would land.
+   * @param {PointerEvent} event
+   * @function dragFileTab
+   * @memberof module:components/CodeEditor/Workspace~
+   */
+  function dragFileTab(event) {
+    if (!fileDrag) return;
+    const { name, startX, index } = fileDrag;
+    if (index === null && Math.abs(event.clientX - startX) < 5) return;
+    const tabs = [...fileTabsRef.current.querySelectorAll('[data-file-tab]')];
+    const passed = tabs.filter((tab) => {
+      const { left, width } = tab.getBoundingClientRect();
+      return tab.dataset.fileTab !== name && event.clientX > left + width / 2;
+    });
+    setFileDrag({ name, startX, index: Math.max(1, passed.length) });
+  }
+
+  /**
+   * Drops the dragged tab in its new place.
+   * @function dropFileTab
+   * @memberof module:components/CodeEditor/Workspace~
+   */
+  function dropFileTab() {
+    if (fileDrag?.index != null) moveFile(fileDrag.name, fileDrag.index);
+    setFileDrag(null);
+  }
+
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
   const matchPreviewHeight =
@@ -217,17 +284,6 @@ export default function Workspace({ type, data, children }) {
         previewBounds.height / canvasHeight,
       )
     : 1;
-
-  const updateSplit = (event) => {
-    const bounds = splitRef.current?.getBoundingClientRect();
-    if (bounds?.width)
-      setEditorShare(
-        Math.max(
-          20,
-          Math.min(80, ((event.clientX - bounds.left) / bounds.width) * 100),
-        ),
-      );
-  };
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 760px)');
@@ -501,6 +557,16 @@ export default function Workspace({ type, data, children }) {
     .join(' ');
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
+  useEffect(() => {
+    if (type !== 'cpp' || !editorView) return;
+    const { state } = editorView;
+    editorView.dispatch(
+      setDiagnostics(
+        state,
+        cppDiagnostics(compilerOutput, activeName, state.doc),
+      ),
+    );
+  }, [type, editorView, compilerOutput, activeName]);
   const saveFromShortcut = data.saveFromShortcut;
   const saveKeymap = useMemo(
     () =>
@@ -553,12 +619,21 @@ export default function Workspace({ type, data, children }) {
       indentExtensions,
       editorTabKey,
       editorLineScroll,
-      editorIndentGuides,
+      showGuides ? editorIndentGuides : [],
     ],
-    [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
+    [
+      activeName,
+      isJsMode,
+      saveKeymap,
+      foldMemory,
+      indentExtensions,
+      showGuides,
+    ],
   );
 
-  const hasConsole = type !== 'shader';
+  const hasConsole = type !== 'cpp' && type !== 'shader';
+  // C++ puts its compiler controls here, where other projects have the console.
+  const [cppDock, setCppDock] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -662,44 +737,12 @@ export default function Workspace({ type, data, children }) {
       ref={workspaceRef}
       className={`program-workspace${workspaceFullscreen ? ' is-workspace-fullscreen' : ''}`}
     >
-      <div
-        className="workspace-mobile-tabs"
-        role="tablist"
-        aria-label="Program workspace"
-        hidden={!isMobile}
-      >
-        {['preview', 'code'].map((panel) => (
-          <button
-            key={panel}
-            type="button"
-            role="tab"
-            id={`${workspaceId}-${panel}-tab`}
-            aria-controls={`${workspaceId}-${panel}`}
-            aria-selected={mobilePanel === panel}
-            tabIndex={mobilePanel === panel ? 0 : -1}
-            onClick={() => setMobilePanel(panel)}
-            onKeyDown={(event) => {
-              if (
-                !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-              )
-                return;
-              event.preventDefault();
-              const next =
-                event.key === 'Home'
-                  ? 'preview'
-                  : event.key === 'End'
-                    ? 'code'
-                    : mobilePanel === 'preview'
-                      ? 'code'
-                      : 'preview';
-              setMobilePanel(next);
-              document.getElementById(`${workspaceId}-${next}-tab`)?.focus();
-            }}
-          >
-            {panel === 'preview' ? 'Preview' : 'Code'}
-          </button>
-        ))}
-      </div>
+      <MobileTabs
+        workspaceId={workspaceId}
+        isMobile={isMobile}
+        mobilePanel={mobilePanel}
+        setMobilePanel={setMobilePanel}
+      />
       <section
         ref={splitRef}
         className={workspaceClassName}
@@ -728,7 +771,9 @@ export default function Workspace({ type, data, children }) {
                 ? 'WebAssembly and JavaScript editor'
                 : type === 'shader'
                   ? 'Shader editor'
-                  : 'HTML project editor'
+                  : type === 'cpp'
+                    ? 'C++ editor'
+                    : 'HTML project editor'
           }
         >
           <div className="panel-heading">
@@ -777,6 +822,29 @@ export default function Workspace({ type, data, children }) {
                 <option value={2}>2 spaces</option>
                 <option value={4}>4 spaces</option>
               </select>
+              <label
+                className="preview-auto-run"
+                title="Show indent guides (saved in this browser)"
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={showGuides}
+                  onChange={(e) => {
+                    const show = e.target.checked;
+                    setShowGuides(show);
+                    try {
+                      localStorage.setItem(
+                        GUIDES_STORAGE_KEY,
+                        show ? 'on' : 'off',
+                      );
+                    } catch {
+                      // storage may be disabled
+                    }
+                  }}
+                />{' '}
+                Indent Guide
+              </label>
             </div>
             <input
               id={titleId}
@@ -791,6 +859,7 @@ export default function Workspace({ type, data, children }) {
           {!isJsMode && (
             <div className="file-tabs-wrapper">
               <div
+                ref={fileTabsRef}
                 className="file-tabs-bar"
                 role="tablist"
                 aria-label={
@@ -806,6 +875,8 @@ export default function Workspace({ type, data, children }) {
                   const isEntry =
                     file.name.toLowerCase() === entryFile.toLowerCase();
                   const isLocked = lockedFileNames.has(file.name.toLowerCase());
+                  const canMove =
+                    moveFile && editorReady && !isEntry && !renamingFile;
                   const isShaderBuffer =
                     type === 'shader' &&
                     file.name.toLowerCase().endsWith('.glsl') &&
@@ -861,7 +932,17 @@ export default function Workspace({ type, data, children }) {
                   return (
                     <div
                       key={file.name}
-                      className={`file-tab${isActive ? ' is-active' : ''}`}
+                      className={[
+                        'file-tab',
+                        isActive && 'is-active',
+                        fileDrag?.index != null &&
+                          fileDrag.name === file.name &&
+                          'is-dragging',
+                        dropAfter === file.name && 'is-drop-after',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      data-file-tab={file.name}
                       role="presentation"
                     >
                       <button
@@ -874,8 +955,31 @@ export default function Workspace({ type, data, children }) {
                             ? `${file.name} (right-click for buffer settings)`
                             : isEntry
                               ? `${file.name} (entry file)`
-                              : `${file.name} (double-click to rename)`
+                              : `${file.name} (double-click to rename${canMove ? ', drag to move' : ''})`
                         }
+                        onPointerDown={(event) => {
+                          if (!canMove || event.button !== 0) return;
+                          if (event.pointerType === 'touch') return;
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          setFileDrag({
+                            name: file.name,
+                            startX: event.clientX,
+                            index: null,
+                          });
+                        }}
+                        onPointerMove={dragFileTab}
+                        onPointerUp={dropFileTab}
+                        onPointerCancel={() => setFileDrag(null)}
+                        onKeyDown={(event) => {
+                          const step = { ArrowLeft: -1, ArrowRight: 1 }[
+                            event.key
+                          ];
+                          if (!canMove || !event.shiftKey || !step) return;
+                          event.preventDefault();
+                          moveFile(file.name, Math.max(1, tabIndex + step));
+                        }}
                         onClick={() => {
                           setShaderBufferMenu(null);
                           setActiveFileName(file.name);
@@ -1427,6 +1531,7 @@ export default function Workspace({ type, data, children }) {
             theme={editorSyntaxThemes[editorTheme]}
             editable={editorReady}
             onCreateEditor={(view) => {
+              setEditorView(view);
               const { open, query } = finderRef.current;
               if (query) view.dispatch({ effects: setSearchQuery.of(query) });
               if (open) openSearchPanel(view);
@@ -1449,55 +1554,13 @@ export default function Workspace({ type, data, children }) {
           />
         </section>
 
-        <div
-          className="workspace-divider"
-          role="separator"
-          tabIndex={isMobile ? -1 : 0}
-          aria-label="Resize editor and preview"
-          aria-orientation="vertical"
-          aria-valuemin={20}
-          aria-valuemax={80}
-          aria-valuenow={Math.round(editorShare)}
-          aria-controls={`${workspaceId}-code ${workspaceId}-preview`}
-          title="Drag to resize editor and preview; double-click to reset"
-          onDoubleClick={() => setEditorShare(50)}
-          onKeyDown={(event) => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
-              return;
-            event.preventDefault();
-            setEditorShare((current) =>
-              event.key === 'Home'
-                ? 20
-                : event.key === 'End'
-                  ? 80
-                  : Math.max(
-                      20,
-                      Math.min(
-                        80,
-                        current + (event.key === 'ArrowLeft' ? -2 : 2),
-                      ),
-                    ),
-            );
-          }}
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            event.currentTarget.focus();
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setResizing(true);
-            updateSplit(event);
-          }}
-          onPointerMove={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId))
-              updateSplit(event);
-          }}
-          onPointerUp={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId))
-              event.currentTarget.releasePointerCapture(event.pointerId);
-            setResizing(false);
-          }}
-          onLostPointerCapture={() => setResizing(false)}
-          onPointerCancel={() => setResizing(false)}
+        <WorkspaceDivider
+          workspaceId={workspaceId}
+          isMobile={isMobile}
+          splitRef={splitRef}
+          editorShare={editorShare}
+          setEditorShare={setEditorShare}
+          setResizing={setResizing}
         />
         <section
           ref={previewPanelRef}
@@ -1519,7 +1582,9 @@ export default function Workspace({ type, data, children }) {
                 ? 'Shader preview'
                 : isWatMode
                   ? 'WebAssembly preview'
-                  : 'Preview'}
+                  : type === 'cpp'
+                    ? 'Output'
+                    : 'Preview'}
             </div>
             {type === 'shader' && (
               <div className="shader-playback-controls">
@@ -1587,63 +1652,79 @@ export default function Workspace({ type, data, children }) {
               )}
             </div>
           </div>
-          <div
-            className="preview-frame preview-frame-canvas"
-            ref={previewContainerRef}
-            style={
-              !fullscreen
-                ? { flex: '0 0 auto', height: canvasHeight * previewScale }
-                : undefined
-            }
-          >
+          {type === 'cpp' ? (
+            <CppOutput
+              ref={cppRef}
+              files={data.files}
+              dock={cppDock}
+              onDiagnostics={setCompilerOutput}
+            />
+          ) : (
             <div
-              className="workspace-preview-scaler"
+              className="preview-frame preview-frame-canvas"
+              ref={previewContainerRef}
               style={
-                fillScreen
-                  ? { width: '100%', height: '100%' }
-                  : {
-                      width: canvasWidth * previewScale,
-                      height: canvasHeight * previewScale,
-                    }
+                !fullscreen
+                  ? { flex: '0 0 auto', height: canvasHeight * previewScale }
+                  : undefined
               }
             >
               <div
+                className="workspace-preview-scaler"
                 style={
                   fillScreen
                     ? { width: '100%', height: '100%' }
                     : {
-                        width: canvasWidth,
-                        height: canvasHeight,
-                        transform: `scale(${previewScale})`,
-                        transformOrigin: 'top left',
+                        width: canvasWidth * previewScale,
+                        height: canvasHeight * previewScale,
                       }
                 }
               >
-                <SandboxPreview
-                  key={previewVersion}
-                  ref={previewRef}
-                  projectId={projectId}
-                  viewerId={viewerId}
-                  autoRetry={data.autoRetryPreview ?? false}
-                  active={workspaceActive}
-                  {...liveCode}
-                  enableProgramAudio={type === 'html'}
-                  captureEnabled
-                  onConsole={hasConsole ? handleConsole : undefined}
-                  programCode={isJsMode ? editedSource : undefined}
-                  viewportWidth={canvasWidth}
-                  viewportHeight={canvasHeight}
-                  scaleCanvasToFit={fillScreen}
-                  shaderBufferOptions={
-                    type === 'shader' ? shaderBufferOptions : undefined
+                <div
+                  style={
+                    fillScreen
+                      ? { width: '100%', height: '100%' }
+                      : {
+                          width: canvasWidth,
+                          height: canvasHeight,
+                          transform: `scale(${previewScale})`,
+                          transformOrigin: 'top left',
+                        }
                   }
-                  shaderPaused={type === 'shader' ? shaderPaused : false}
-                />
+                >
+                  <SandboxPreview
+                    key={previewVersion}
+                    ref={previewRef}
+                    projectId={projectId}
+                    viewerId={viewerId}
+                    autoRetry={data.autoRetryPreview ?? false}
+                    active={workspaceActive}
+                    {...liveCode}
+                    enableProgramAudio={type === 'html'}
+                    captureEnabled
+                    onConsole={hasConsole ? handleConsole : undefined}
+                    programCode={isJsMode ? editedSource : undefined}
+                    viewportWidth={canvasWidth}
+                    viewportHeight={canvasHeight}
+                    scaleCanvasToFit={fillScreen}
+                    shaderBufferOptions={
+                      type === 'shader' ? shaderBufferOptions : undefined
+                    }
+                    shaderPaused={type === 'shader' ? shaderPaused : false}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </section>
       </section>
+      {type === 'cpp' && (
+        <section
+          ref={setCppDock}
+          className="workspace-panel console-panel cpp-dock"
+          aria-label="Compiler"
+        />
+      )}
       {hasConsole && (
         <ConsolePanel
           ref={consoleRef}

@@ -518,6 +518,14 @@
   color: var(--primary);
 }
 
+.file-tab.is-dragging {
+  opacity: 0.5;
+}
+
+.file-tab.is-drop-after {
+  box-shadow: 3px 0 0 var(--primary);
+}
+
 .shader-guide-tab {
   margin-left: 8px;
 }

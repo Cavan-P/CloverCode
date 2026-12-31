@@ -254,6 +254,18 @@ export function sortFilesForTabs(files, entryName = 'index.html') {
 }
 
 /**
+ * Entry file first, then the order they're already in.  returns a copy.
+ * @param {Object[]} files
+ * @param {string} entryName
+ * @return {Object[]}
+ */
+export function keepEntryFirst(files, entryName) {
+  const isEntry = (file) => file.name.toLowerCase() === entryName.toLowerCase();
+
+  return [...files.filter(isEntry), ...files.filter((file) => !isEntry(file))];
+}
+
+/**
  * Resolves a reference from one project file to another.
  * @param {string} fromFile
  * @param {string} rawRef
@@ -346,7 +358,11 @@ export function parseHtmlProjectFiles(code) {
         files[0];
       return {
         entry: entryFile.name,
-        files: sortFilesForTabs(files, entryFile.name),
+
+        // Only HTML projects, which have no kind, let you reorder files.
+        files: code.kind
+          ? sortFilesForTabs(files, entryFile.name)
+          : keepEntryFirst(files, entryFile.name),
       };
     }
   }

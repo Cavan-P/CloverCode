@@ -57,6 +57,17 @@ test('the ProcessingJS wrapper supplies the exact picker library before loading 
       '///renderer:pjs\ngetImage("avatars/cloverGreen");',
     );
     assert.ok(html.includes('avatars/cloverGreen'));
+    const imageMap = JSON.parse(
+      /window\.__cloverImages = (.*?);<\/script>/.exec(html)[1],
+    );
+    for (const [name, src] of Object.entries(imageMap)) {
+      assert.equal(new URL(src).origin, 'https://example.test', name);
+      assert.equal(
+        src,
+        new URL(programImageSources[name], 'https://example.test/').href,
+        name,
+      );
+    }
     assert.ok(
       html.indexOf('window.__cloverImages') < html.indexOf('/exporter.js'),
     );

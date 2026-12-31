@@ -5,7 +5,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProcessingDocumentation from './ProcessingDocumentation';
+import CppDocumentation from './CppDocumentation';
 import WATDocumentation from './WATDocumentation';
+import OfficialDocumentation from './OfficialDocumentation';
 import {
   documentationSections,
   readDocumentationSection,
@@ -17,6 +19,7 @@ import '../styles/documentation.css';
 const sectionComponents = {
   processingjs: ProcessingDocumentation,
   wat: WATDocumentation,
+  cpp: CppDocumentation,
 };
 
 /**
@@ -85,17 +88,7 @@ export default function DocumentationSections({
       {SectionDocumentation ? (
         <SectionDocumentation entryId={entryId} />
       ) : (
-        <section
-          className="processing-docs"
-          aria-label={`${section.label} documentation`}
-        >
-          <h2>{section.label}</h2>
-          <p className="docs-callout">In development</p>
-          <p>
-            {section.label} documentation and interactive examples are in
-            development right now.
-          </p>
-        </section>
+        <OfficialDocumentation section={section} />
       )}
     </div>
   );

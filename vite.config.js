@@ -24,6 +24,10 @@ const jsWithJsx = {
 function cleanUrls() {
   let base;
   const rewrite = (req, _res, next) => {
+    // Sandboxed previews use Origin: null when preloading bundled image assets.
+    if (req.headers.origin === 'null' && /\/(?:src\/)?assets\//.test(req.url)) {
+      _res.setHeader('Access-Control-Allow-Origin', '*');
+    }
     const [path, query] = req.url.split(/\?(.*)/s);
     const route = path.startsWith(base) ? path.slice(base.length) : null;
     if (route === 'privacy') req.url = `${base}privacy.html`;
@@ -88,6 +92,14 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
+  // The C++ compiler finds its .wasm files next to its own script, which
+  // pre-bundling would move. Its worker also needs to be an ES module.
+  // Listing the shim stops a surprise page reload the first time a worker loads it.
+  optimizeDeps: {
+    exclude: ['@yowasp/clang'],
+    include: ['@bjorn3/browser_wasi_shim'],
+  },
+  worker: { format: 'es' },
   plugins: [cleanUrls(), jsWithJsx, react(), svgr()],
   build: {
     rollupOptions: {

@@ -41,6 +41,7 @@ const Status = lazy(() => import('./pages/Status'));
 const Maintenance = lazy(() => import('./pages/Maintenance'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
+const EditorCpp = lazy(() => import('./pages/EditorCpp'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
@@ -182,9 +183,6 @@ function Nav() {
         active = false;
       };
 
-    // set opening menu to false each time we switch pages
-    setMobileMenuOpen(false);
-
     supabase
       .rpc('is_project_moderator')
       .then(({ data, error: queryError }) => {
@@ -288,6 +286,9 @@ function Nav() {
           id="primary-nav"
           className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`}
           aria-label="Main navigation"
+          onClick={(event) => {
+            if (event.target.closest('a[href]')) setMobileMenuOpen(false);
+          }}
         >
           <NavLink to="/browse" end>
             Browse Projects
@@ -442,6 +443,7 @@ function Nav() {
                   type="button"
                   onClick={(event) => {
                     event.currentTarget.closest('details').open = false;
+                    setMobileMenuOpen(false);
                     signOut();
                   }}
                 >
@@ -559,6 +561,16 @@ function Nav() {
               >
                 <strong>WebAssembly / WAT</strong>
                 <span>Compile WAT modules and run them from JavaScript</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/cpp');
+                }}
+              >
+                <strong>C++</strong>
+                <span>Console programs, compiled in your browser</span>
               </button>
             </div>
           </section>
@@ -701,6 +713,7 @@ function AppContent() {
                   element={newProgram(<EditorShader />)}
                 />
                 <Route path="/new/wat" element={newProgram(<EditorWat />)} />
+                <Route path="/new/cpp" element={newProgram(<EditorCpp />)} />
                 <Route path="/project/:id" element={<Project />} />
                 <Route path="/profile/edit" element={<EditProfile />} />
                 <Route path="/profile/:id" element={<ProfileRoute />} />

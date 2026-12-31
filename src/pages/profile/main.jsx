@@ -71,6 +71,13 @@ export default function Profile({ id }) {
         ? 'contributing'
         : 'projects';
   const projectsReady = profile?.loadedSections?.[section];
+  const programsReady =
+    projectsReady &&
+    (contentTab !== 'programs' ||
+      projectSort === 'unpublished' ||
+      projectSort === 'contributing' ||
+      !ownsProfile ||
+      profile?.loadedSections?.contributing);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -104,6 +111,7 @@ export default function Profile({ id }) {
     loadProfile(id, sessionRef.current, supabase, {
       onUpdate: update,
       signal: controller.signal,
+      projectIndexOnly: true,
     })
       .then(update)
       .catch((e) => {
@@ -279,7 +287,7 @@ export default function Profile({ id }) {
           aria-labelledby={`profile-content-tab-${contentTab === 'starred' ? 'starred' : 'programs'}`}
           hidden={contentTab === 'updates'}
         >
-          {!projectsReady ? (
+          {!programsReady ? (
             <ProfileProjectsSkeleton />
           ) : profile.loadErrors?.[section] && visibleProjects.length === 0 ? (
             <p className="state-message state-error" role="alert">
@@ -287,12 +295,15 @@ export default function Profile({ id }) {
             </p>
           ) : (
             <ProfileProjects
+              key={`${loadKey}:${contentTab}:${projectSort}`}
               data={{
                 visibleProjects: sortedProjects,
                 emptyProjectMessage,
                 session,
                 profile,
                 subscribeToProfile,
+                active: contentTab !== 'updates',
+                lazyCards: true,
               }}
             />
           )}

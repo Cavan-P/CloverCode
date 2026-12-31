@@ -2,6 +2,14 @@
 DirectoryIndex index.html
 Options -MultiViews
 
+# Bundled assets are public and must be canvas-readable by sandboxed previews.
+<IfModule mod_headers.c>
+  <IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "^/(?:[^/]+/)*assets/" clover_bundled_asset
+    Header set Access-Control-Allow-Origin "*" env=clover_bundled_asset
+  </IfModule>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 

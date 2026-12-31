@@ -59,7 +59,7 @@ export default function ActionBar({ data }) {
 
       <div className="project-action-right">
         <div className="project-action-buttons">
-          <RestartButton restartProgram={restartProgram} />
+          {restartProgram && <RestartButton restartProgram={restartProgram} />}
           <SpinoffButton
             project={project}
             editorReady={editorReady}
@@ -70,14 +70,15 @@ export default function ActionBar({ data }) {
             savingProject={savingProject}
             editorReady={editorReady}
             saveProgram={save}
+            saveProjectStatus={saveProjectStatus}
           />
         </div>
-        {(saveProjectError || saveProjectStatus) && (
+        {saveProjectError && (
           <span
             className={`project-save-feedback${saveProjectError ? ' is-error' : ''}`}
             role={saveProjectError ? 'alert' : 'status'}
           >
-            {saveProjectError || saveProjectStatus}
+            {saveProjectError}
           </span>
         )}
       </div>
