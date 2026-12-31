@@ -60,6 +60,19 @@ function savedIndentSize() {
     return 2;
   }
 }
+
+const GUIDES_STORAGE_KEY = 'clover:indent-guides';
+/**
+ * @returns {boolean} Whether to show indent guides.  On by default
+ */
+function savedIndentGuides() {
+  try {
+    return localStorage.getItem(GUIDES_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 const editorFoldKeymap = Prec.highest(
   keymap.of([{ key: 'Ctrl-Alt-0', run: foldAll, preventDefault: true }]),
 );
@@ -157,6 +170,7 @@ export default function Workspace({ type, data, children }) {
 
   const editorTheme = useEditorTheme();
   const [indentSize, setIndentSize] = useState(savedIndentSize);
+  const [showGuides, setShowGuides] = useState(savedIndentGuides);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
   const [editorView, setEditorView] = useState(null);
@@ -605,9 +619,16 @@ export default function Workspace({ type, data, children }) {
       indentExtensions,
       editorTabKey,
       editorLineScroll,
-      editorIndentGuides,
+      showGuides ? editorIndentGuides : [],
     ],
-    [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
+    [
+      activeName,
+      isJsMode,
+      saveKeymap,
+      foldMemory,
+      indentExtensions,
+      showGuides,
+    ],
   );
 
   const hasConsole = type !== 'cpp' && type !== 'shader';
@@ -801,6 +822,29 @@ export default function Workspace({ type, data, children }) {
                 <option value={2}>2 spaces</option>
                 <option value={4}>4 spaces</option>
               </select>
+              <label
+                className="preview-auto-run"
+                title="Show indent guides (saved in this browser)"
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={showGuides}
+                  onChange={(e) => {
+                    const show = e.target.checked;
+                    setShowGuides(show);
+                    try {
+                      localStorage.setItem(
+                        GUIDES_STORAGE_KEY,
+                        show ? 'on' : 'off',
+                      );
+                    } catch {
+                      // storage may be disabled
+                    }
+                  }}
+                />{' '}
+                Indent Guide
+              </label>
             </div>
             <input
               id={titleId}
