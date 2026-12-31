@@ -53,6 +53,7 @@ const Documentation = lazy(() => import('./pages/Documentation'));
 const Contests = lazy(() => import('./pages/Contests'));
 const CreateContest = lazy(() => import('./pages/CreateContest'));
 const Arcade = lazy(() => import('./pages/Arcade'));
+const Help = lazy(() => import('./pages/Help'));
 const ArcadeGame = lazy(() => import('./pages/ArcadeGame'));
 
 /**
@@ -293,6 +294,7 @@ function Nav() {
           <NavLink to="/browse" end>
             Browse Projects
           </NavLink>
+          <NavLink to="/help">Help</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">
@@ -685,6 +687,7 @@ function AppContent() {
               <Routes location={backgroundLocation || location}>
                 <Route path="/" element={<Navigate to="/browse" replace />} />
                 <Route path="/browse" element={<Home />} />
+                <Route path="/help" element={<Help />} />
                 <Route path="/contests" element={<Contests />} />
                 <Route path="/arcade" element={<Arcade />} />
                 <Route path="/arcade/:gameId" element={<ArcadeGame />} />

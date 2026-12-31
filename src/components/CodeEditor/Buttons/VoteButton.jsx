@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
 import { contentId, contentRequest } from '../../../lib/content-api';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../../../lib/supabase';
+import { recordActivity } from '../../../lib/communityIndex';
 
 export default function VoteButton({ project, setProjectActionError }) {
   const { session } = useAuth();
@@ -52,6 +54,7 @@ export default function VoteButton({ project, setProjectActionError }) {
         },
       );
       setVoteCount(updated.count);
+      recordActivity(supabase, session.user.id, 'vote', project.id);
     } catch (voteError) {
       setVoted(false);
       setProjectActionError(voteError.message);
