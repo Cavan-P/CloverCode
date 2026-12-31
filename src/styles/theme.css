@@ -1,6 +1,6 @@
 /* Replaces hard-coded colours with the theme tokens, so light and dark apply on every page. */
 :root:root .site-header {
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  background: var(--surface);
 }
 :root:root .nav-auth {
   color: var(--muted);
