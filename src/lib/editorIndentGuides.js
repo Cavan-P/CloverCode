@@ -27,6 +27,7 @@ function indentWidth(text, tabSize) {
  */
 export function guideWidth(state, number) {
   const { doc, tabSize } = state;
+  const unit = getIndentUnit(state);
   const own = indentWidth(doc.line(number).text, tabSize);
 
   if (own >= 0) return own;
@@ -38,7 +39,7 @@ export function guideWidth(state, number) {
       if (next < 1 || next > doc.lines) return 0;
 
       const width = indentWidth(doc.line(next).text, tabSize);
-      if (width >= 0) return width;
+      if (width >= 0) return width - (width % unit);
     }
 
     return 0;
@@ -60,7 +61,7 @@ function buildGuides(view) {
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to;) {
       const line = state.doc.lineAt(pos);
-      const levels = Math.ceil(guideWidth(state, line.number) / unit);
+      const levels = Math.floor(guideWidth(state, line.number) / unit);
 
       if (levels > 0 && line.number !== previous) {
         builder.add(
