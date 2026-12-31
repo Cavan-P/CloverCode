@@ -6,6 +6,7 @@ import { deleteProjectCode, putProjectCode, storedCodeMetadata } from '../../lib
 import { shareProjectCode } from '../../lib/sharedCode';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
 import { contentId, contentRequest } from '../../lib/content-api';
+import { getProjectType } from '../../lib/projectType';
 /**
  * Captures a thumbnail, uploads the code and updates Supabase. Creates a new project for a
  * spin-off or a first save. Errors are reported through the setters, not thrown.
@@ -36,20 +37,7 @@ export default async function saveProgram(data) {
   const uploadThumbnail = data.uploadThumbnail;
   const navigate = data.navigate;
   const setEditorTitle = data.setEditorTitle;
-  //Bearkirb look later, surely a better way to do this.
-  const projectType = project.code?.kind === 'wat'
-    ? 'wat'
-    : project.type
-      ?? (project.code?.kind === 'shader'
-        ? 'shader'
-        : project.code?.format === 'multifile'
-          ? 'html'
-          : project.code?.format === 'pjs'
-            || (project.code?.format === 'single'
-              && typeof project.code.source === 'string'
-              && (/processing\.js/.test(project.code.source) || /runPJS\(Program\)/.test(project.code.source)))
-            ? 'js'
-            : 'html');
+  const projectType = getProjectType(project);
 
   const canvasWidth = getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth);
   const canvasHeight = getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight);

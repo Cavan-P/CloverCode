@@ -29,6 +29,7 @@ import { supabase } from '../../lib/supabase';
 import { uploadDataUrl } from '../../lib/storage';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
 import { getDocumentationSection } from '../../lib/documentationSections';
+import { getProjectType } from '../../lib/projectType';
 
 // Components
 import Heading from './Heading';
@@ -38,6 +39,16 @@ import SaveSignInPrompt from './Modals/SaveSignInPrompt';
 
 // Save
 import saveProgram from './save-program';
+
+function validateRestrictedFileName(projectType, rawName) {
+  if (projectType === 'shader' && !/\.glsl$/i.test(String(rawName).trim())) {
+    return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
+  }
+  if (projectType === 'wat' && !/\.wat$/i.test(String(rawName).trim())) {
+    return { ok: false, error: 'WAT projects accept additional .wat modules only.' };
+  }
+  return null;
+}
 
 function buildPreviewCode(input) {
   if (input.projectType === 'wat') {
@@ -119,37 +130,22 @@ function getJsSource(code) {
   return sampleP5;
 }
 
-/**
- * @param {Object} code
- * @returns {boolean}
- * @function isPjsCode
- * @memberof module:components/CodeEditor/main~
- */
-function isPjsCode(code) {
-  if (code?.format === 'multifile') return false;
-  return code?.format === 'pjs'
-    || (code?.format === 'single' && typeof code.source === 'string'
-      && (/processing\.js/.test(code.source) || /runPJS\(Program\)/.test(code.source)));
-}
-//Someone please make an actually serious example, I won't cause I don't want to hurt any feelings. - Bearkirb
 const sampleP5 = `// you can load fonts using "///font:font name" (case sensitive).
-// ANY font from Google Fonts is supported.
 ///font:Jura
-
-// setup runs once on program start
 function setup() {
   createCanvas(400, 400);
-  textAlign(LEFT, TOP);
-  textFont("Jura", 20)
+  textAlign(CENTER, CENTER);
+  textFont("Jura", 20);
+  noStroke();
 }
 
-// draw runs once per frame
 function draw() {
-  background(0, 0, 0);
-  fill(255, 0, 0);
-  ellipse(200, 200, 100, 100);
+  background(18, 24, 34);
+  const pulse = 70 + sin(frameCount * 0.05) * 12;
+  fill(72, 184, 132);
+  ellipse(width / 2, height / 2, pulse, pulse);
   fill(255);
-  text("Never dig straight down.\\n    -- Sun Tzu, probably", 10, 10);
+  text("Hello, CloverCode!", width / 2, height / 2);
 }`;
 
 /**
@@ -160,10 +156,9 @@ function draw() {
 export default function CodeEditor({ project, setProject, projectTab, setProjectTab, currentUserId, helpRequestCallbackRef, setProjectActionError, documentation, onDocumentationSectionChange, contestRules }) {
   const { session } = useAuth();
   const navigate = useNavigate();
-  //More bearkirb refactor magnets nooooooo
-  const isShaderMode = project?.type === 'shader' || project?.code?.kind === 'shader';
-  const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
-  const projectType = isWatMode ? 'wat' : isShaderMode ? 'shader' : project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html');
+  const projectType = getProjectType(project);
+  const isShaderMode = projectType === 'shader';
+  const isWatMode = projectType === 'wat';
   const editorReady = Boolean(project);
   const canvasWidth = getCanvasDimension(project?.canvas_width ?? project?.code?.canvasWidth);
   const canvasHeight = getCanvasDimension(project?.canvas_height ?? project?.code?.canvasHeight);
@@ -384,12 +379,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    * @memberof module:components/CodeEditor/main~
    */
   function addFile(rawName) {
-    if (isShaderMode && !/\.glsl$/i.test(rawName.trim())) {
-      return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
-    }
-    if (isWatMode && !/\.wat$/i.test(rawName.trim())) {
-      return { ok: false, error: 'WAT projects accept additional .wat modules only.' };
-    }
+    const restrictedNameError = validateRestrictedFileName(projectType, rawName);
+    if (restrictedNameError) return restrictedNameError;
 
     const normalized = normalizeFileName(rawName);
     if (!normalized.ok) return normalized;
@@ -420,15 +411,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    * @memberof module:components/CodeEditor/main~
    */
   function renameFile(oldName, rawNewName) {
-
-    //Check this before any possible ok returns.  Note to Bearkirb: If statement forest could be trimmed later. --it is later and I still haven't saddddd
-    if (isShaderMode && !/\.glsl$/i.test(rawNewName.trim())) {
-      return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
-    }
-    //remembered this time.
-    if (isWatMode && !/\.wat$/i.test(rawNewName.trim())) {
-      return { ok: false, error: 'WAT modules must use the .wat file extension.' };
-    }
+    const restrictedNameError = validateRestrictedFileName(projectType, rawNewName);
+    if (restrictedNameError) return restrictedNameError;
 
     if (oldName.toLowerCase() === entryFile.toLowerCase()) {
       return { ok: false, error: `The entry file "${entryFile}" cannot be renamed.` };
