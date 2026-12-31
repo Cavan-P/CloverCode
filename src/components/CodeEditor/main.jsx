@@ -21,6 +21,7 @@ import {
   bundleProjectFiles,
   getStarterContent,
   isHtmlFile,
+  keepEntryFirst,
   normalizeFileName,
   parseHtmlProjectFiles,
   sortFilesForTabs,
@@ -223,6 +224,8 @@ export default function CodeEditor({
       : isShaderMode
         ? 'shader'
         : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
+  const canReorderFiles = projectType === 'html';
+  const orderFiles = canReorderFiles ? keepEntryFirst : sortFilesForTabs;
   const editorReady = Boolean(project);
   const canvasWidth = getCanvasDimension(
     project?.canvas_width ?? project?.code?.canvasWidth,
@@ -631,7 +634,7 @@ export default function CodeEditor({
         ? getShaderPassStarter(normalized.name)
         : getStarterContent(normalized.name),
     };
-    setFiles((current) => sortFilesForTabs([...current, newFile], entryFile));
+    setFiles((current) => orderFiles([...current, newFile], entryFile));
     setActiveFileName(newFile.name);
     clearSaveNotices();
     return { ok: true, name: newFile.name };
@@ -694,7 +697,7 @@ export default function CodeEditor({
     }
 
     setFiles((current) =>
-      sortFilesForTabs(
+      orderFiles(
         current.map((file) =>
           file.name === oldName ? { ...file, name: normalized.name } : file,
         ),
@@ -709,6 +712,27 @@ export default function CodeEditor({
     }
     clearSaveNotices();
     return { ok: true, name: normalized.name };
+  }
+
+  /**
+   * Moves a file's tab.  The entry file always stays first.
+   * @param {string} fileName
+   * @param {number} index Position among the other files
+   * @function moveFile
+   * @memberof module:components/CodeEditor/main~
+   */
+  function moveFile(fileName, index) {
+    setFiles((current) => {
+      const moved = current.find((file) => file.name === fileName);
+      if (!moved) return current;
+
+      const next = current.filter((file) => file !== moved);
+      next.splice(index, 0, moved);
+
+      return keepEntryFirst(next, entryFile);
+    });
+
+    clearSaveNotices();
   }
 
   /**
@@ -938,6 +962,7 @@ export default function CodeEditor({
           addFile,
           renameFile,
           deleteFile,
+          moveFile: canReorderFiles ? moveFile : undefined,
           // JS renderer dropdown state
           jsRenderer,
           changeJsRenderer,
