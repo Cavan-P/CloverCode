@@ -14,6 +14,10 @@ import {
 } from 'react';
 import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
+import {
+  removeProgramWarningFlags,
+  warnFirefoxOnce,
+} from '../lib/firefoxWarning';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
 import { programAudioScript } from '../lib/programAudio';
@@ -212,6 +216,19 @@ const SandboxPreview = forwardRef(function SandboxPreview(
   Object.defineProperty(window, 'sessionStorage', { configurable: true, value: makeStorage([], false) });
 })();
 </script>`;
+
+  useEffect(() => {
+    removeProgramWarningFlags();
+    const onWarning = (event) => {
+      if (
+        event.source === previewFrameRef.current?.contentWindow &&
+        event.data?.type === 'clover:firefox-warning'
+      )
+        warnFirefoxOnce();
+    };
+    window.addEventListener('message', onWarning);
+    return () => window.removeEventListener('message', onWarning);
+  }, []);
 
   useEffect(() => {
     if (!storageKey) return undefined;
