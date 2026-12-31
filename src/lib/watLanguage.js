@@ -58,12 +58,13 @@ function scanBlockComment(stream, state) {
 }
 
 //string search
-function scanString(stream) {
+function scanString(stream, state) {
   while (!stream.eol()) {
     const char = stream.next();
     if (char === '\\') {
       if (!stream.eol()) stream.next();
     } else if (char === '"') {
+      state.inString = false;
       break;
     }
   }
@@ -101,16 +102,16 @@ function tokenStyle(atom, isListHead) {
   return null;
 }
 
-//System in general here is a little scuffed, I need to read up on this kind of parser more.  Bearkirb
 export const watLanguage = StreamLanguage.define({
   startState() {
-    return { blockCommentDepth: 0, listHeads: [] };
+    return { blockCommentDepth: 0, listHeads: [], inString: false };
   },
 
   copyState(state) {
     return {
       blockCommentDepth: state.blockCommentDepth,
       listHeads: [...state.listHeads],
+      inString: state.inString,
     };
   },
 
@@ -119,6 +120,7 @@ export const watLanguage = StreamLanguage.define({
   //order might be screwed up with some edge cases
   //odd chars might cause the whole thing to bug out
   token(stream, state) {
+    if (state.inString) return scanString(stream, state);
     if (state.blockCommentDepth) return scanBlockComment(stream, state);
     if (stream.eatSpace()) return null;
 
@@ -132,8 +134,9 @@ export const watLanguage = StreamLanguage.define({
     }
     if (stream.peek() === '"') {
       markListHead(state);
+      state.inString = true;
       stream.next();
-      return scanString(stream);
+      return scanString(stream, state);
     }
     if (stream.peek() === '(') {
       markListHead(state);
