@@ -7,9 +7,10 @@ export function isPjsProjectCode(code) {
 
 export function getProjectType(project) {
   const codeKind = project?.code?.kind;
+  if (codeKind === 'cpp' || codeKind === 'wat' || codeKind === 'shader') {
+    return codeKind;
+  }
   if (project?.type) return String(project.type).toLowerCase();
-  if (codeKind === 'shader') return 'shader';
-  if (codeKind === 'wat') return 'wat';
   if (project?.code?.format === 'multifile') return 'html';
   return isPjsProjectCode(project?.code) ? 'js' : 'html';
 }
