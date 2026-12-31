@@ -423,6 +423,56 @@
   margin-bottom: 18px;
 }
 
+.program-cards-skeleton .loading {
+  background: var(--surface-hover);
+  border-radius: 4px;
+}
+.program-cards-skeleton .loading::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--muted) 10%, transparent),
+    transparent
+  );
+}
+:root .program-cards-skeleton .project-card-preview.loading {
+  background: var(--surface-hover);
+  border-radius: 0;
+}
+.program-cards-skeleton .program-skeleton-tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 52px;
+  height: 18px;
+  background: var(--border);
+}
+.program-skeleton-title {
+  display: flex;
+  align-items: center;
+  height: 23px;
+}
+.program-skeleton-title .loading {
+  display: block;
+  width: 78%;
+  height: 17px;
+}
+.program-cards-skeleton .project-card-author-row {
+  min-height: 22px;
+}
+.program-skeleton-author {
+  width: 55%;
+  height: 14px;
+}
+.program-skeleton-votes {
+  width: 32px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.program-cards-skeleton .project-card:hover {
+  transform: none;
+}
+
 .home-page .project-grid,
 .profile-page .project-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));

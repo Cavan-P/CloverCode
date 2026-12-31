@@ -17,6 +17,7 @@ export default function SaveButton({
   savingProject,
   editorReady,
   saveProgram,
+  saveProjectStatus = '',
 }) {
   const { session } = useAuth();
 
@@ -31,17 +32,19 @@ export default function SaveButton({
   );
   if (!project.newly_made && !isOwner && !isContributor) return null;
 
-  const disabled = savingProject || !editorReady;
+  const disabled = savingProject || Boolean(saveProjectStatus) || !editorReady;
 
   return (
     <button
       className="button-primary project-save-action"
       title="Save program (Ctrl+S / ⌘S)"
       aria-keyshortcuts="Control+s Meta+s"
+      aria-live="polite"
+      aria-busy={savingProject}
       disabled={disabled}
       onClick={() => saveProgram()}
     >
-      {savingProject ? 'Saving…' : 'Save'}
+      {savingProject ? 'Saving…' : saveProjectStatus ? 'Saved!' : 'Save'}
     </button>
   );
 }

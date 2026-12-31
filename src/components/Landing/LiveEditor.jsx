@@ -183,7 +183,6 @@ function HtmlDemo({ active }) {
 const sketches = {
   pjs: `// Feel free to tweak any of the numbers to see what they do.
 // Please be aware that Processing.js is outdated and only kept for backwards compatibility with Khan Academy programs.
-// Made by cwalsh1223 (https://clovercode.org/profile/cwalsh1223)
 var ballRadius = 10;
 var ballX = 200,
     ballY = 400-ballRadius;

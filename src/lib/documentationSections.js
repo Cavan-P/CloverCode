@@ -8,9 +8,7 @@ export const documentationSections = [
   { id: 'processingjs', label: 'ProcessingJS', available: true },
   { id: 'p5js', label: 'p5.js' },
   { id: 'ctx2d', label: 'Canvas 2D' },
-  { id: 'html', label: 'HTML' },
-  { id: 'css', label: 'CSS' },
-  { id: 'javascript', label: 'JavaScript' },
+  { id: 'web-development', label: 'Web Development (HTML / CSS / JS)' },
   { id: 'glsl', label: 'GLSL / Shaders' },
   { id: 'wat', label: 'WebAssembly / WAT', available: true },
   { id: 'cpp', label: 'C++', available: true },
@@ -62,7 +60,7 @@ export function getDocumentationSection(
     return 'glsl';
   if (type === 'cpp' || code?.kind === 'cpp') return 'cpp';
   if (type === 'wat' || code?.kind === 'wat') {
-    return /\.wat$/i.test(activeFileName ?? '') ? 'wat' : 'javascript';
+    return /\.wat$/i.test(activeFileName ?? '') ? 'wat' : 'web-development';
   }
   const source = typeof code === 'string' ? code : (code?.source ?? '');
   const isWrapped =
@@ -85,9 +83,5 @@ export function getDocumentationSection(
     const r = getJsRenderer(source);
     return r === 'pjs' ? 'processingjs' : r === 'ctx2d' ? 'ctx2d' : 'p5js';
   }
-  const file = activeFileName ?? code?.entry ?? '';
-  if (/\.css$/i.test(file) || type === 'css') return 'css';
-  if (/\.(?:js|mjs|cjs)$/i.test(file) || type === 'javascript')
-    return 'javascript';
-  return 'html';
+  return 'web-development';
 }

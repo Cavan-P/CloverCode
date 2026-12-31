@@ -274,6 +274,11 @@ export default function CodeEditor({
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
+  useEffect(() => {
+    if (!saveProjectStatus || savingProject) return;
+    const timer = window.setTimeout(() => setSaveProjectStatus(''), 2000);
+    return () => window.clearTimeout(timer);
+  }, [saveProjectStatus, savingProject]);
   const [shaderBufferOptions, setShaderBufferOptions] = useState(
     () => project?.code?.shaderBufferOptions ?? {},
   );
@@ -772,7 +777,7 @@ export default function CodeEditor({
       return;
     }
     setSaveSignInOpen(false);
-    if (saveInProgress.current || savingProject) return;
+    if (saveInProgress.current || savingProject || saveProjectStatus) return;
     saveInProgress.current = true;
     try {
       await saveProgram({

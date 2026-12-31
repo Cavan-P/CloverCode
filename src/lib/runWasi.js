@@ -21,7 +21,7 @@ export const MAX_OUTPUT = 100_000;
  */
 export async function runWasi(
   wasm,
-  { stdin = '', onOutput, onFrame, onTick, mouse, keyboard } = {},
+  { stdin = '', onOutput, onFrame, onTick, onMedia, mouse, keyboard } = {},
 ) {
   const result = { exitCode: 0, stdout: '', stderr: '', error: '' };
   let length = 0;
@@ -47,7 +47,13 @@ export async function runWasi(
   );
 
   let memory;
-  const graphics = createGraphics(() => memory, onFrame, mouse, keyboard);
+  const graphics = createGraphics(
+    () => memory,
+    onFrame,
+    mouse,
+    keyboard,
+    onMedia,
+  );
 
   try {
     const { instance } = await WebAssembly.instantiate(wasm, {

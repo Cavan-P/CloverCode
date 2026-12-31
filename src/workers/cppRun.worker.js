@@ -25,6 +25,7 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'output', stream, text }),
     onFrame: (commands) => self.postMessage({ type: 'frame', commands }),
     onTick: () => self.postMessage({ type: 'tick' }),
+    onMedia: (command) => self.postMessage({ type: 'media', command }),
   });
   self.postMessage({ type: 'done', result });
 };

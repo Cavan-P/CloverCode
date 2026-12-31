@@ -11,7 +11,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { createCppRunner } from '../../lib/cppRunner';
-import { CANVAS_SIZE, drawFrame } from '../../lib/cppGraphics';
+import { CANVAS_SIZE } from '../../lib/cppGraphics';
+import { createCppMedia } from '../../lib/cppMedia';
 import '../../styles/cpp-output.css';
 
 const ENDINGS = {
@@ -38,13 +39,20 @@ const CppOutput = forwardRef(function CppOutput(
   const runner = useRef(null);
   const canvas = useRef(null);
   const drawn = useRef(false);
+  const media = useRef(null);
   const [stdin, setStdin] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to compile your program.');
   const [diagnostics, setDiagnostics] = useState('');
   const [output, setOutput] = useState('');
 
-  useEffect(() => () => runner.current?.dispose(), []);
+  useEffect(
+    () => () => {
+      runner.current?.dispose();
+      media.current?.dispose();
+    },
+    [],
+  );
 
   useImperativeHandle(
     ref,
@@ -87,6 +95,7 @@ const CppOutput = forwardRef(function CppOutput(
 
   async function run() {
     runner.current ??= createCppRunner();
+    media.current?.dispose();
     setBusy(true);
     setDiagnostics('');
     onDiagnostics?.('');
@@ -103,6 +112,10 @@ const CppOutput = forwardRef(function CppOutput(
       timer = null;
       setOutput(text);
     };
+    media.current = createCppMedia((message) => {
+      text += `${message}\n`;
+      flush();
+    });
 
     const result = await runner.current.run(files, {
       stdin,
@@ -123,14 +136,16 @@ const CppOutput = forwardRef(function CppOutput(
         )
           canvas.current.focus({ preventScroll: true });
         drawn.current = true;
-        drawFrame(context, commands);
+        media.current.render(context, commands);
       },
+      onMedia: (command) => media.current?.command(command),
       onOutput: (_, chunk) => {
         text += chunk;
         timer ??= setTimeout(flush, 100);
       },
     });
 
+    media.current?.stop();
     clearTimeout(timer);
     flush();
     setBusy(false);
@@ -148,7 +163,14 @@ const CppOutput = forwardRef(function CppOutput(
       <div className="cpp-controls">
         <button
           type="button"
-          onClick={busy ? () => runner.current.stop() : run}
+          onClick={
+            busy
+              ? () => {
+                  media.current?.stop();
+                  runner.current.stop();
+                }
+              : run
+          }
         >
           {busy ? 'Stop' : 'Run'}
         </button>

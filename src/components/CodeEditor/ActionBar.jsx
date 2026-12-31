@@ -70,14 +70,15 @@ export default function ActionBar({ data }) {
             savingProject={savingProject}
             editorReady={editorReady}
             saveProgram={save}
+            saveProjectStatus={saveProjectStatus}
           />
         </div>
-        {(saveProjectError || saveProjectStatus) && (
+        {saveProjectError && (
           <span
             className={`project-save-feedback${saveProjectError ? ' is-error' : ''}`}
             role={saveProjectError ? 'alert' : 'status'}
           >
-            {saveProjectError || saveProjectStatus}
+            {saveProjectError}
           </span>
         )}
       </div>

@@ -205,7 +205,7 @@ export default function buildJs(
   if (renderer === 'pjs') {
     imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>
                           <script>window.__cloverInstallMusicPlayback = ${installMusicPlayback.toString()};</script>
-                          <script>window.__cloverImages = ${JSON.stringify(programImageSources).replace(/</g, '\\u003c')};</script>
+                          <script>window.__cloverImages = ${JSON.stringify(Object.fromEntries(Object.entries(programImageSources).map(([name, src]) => [name, new URL(src, `${baseURL}/`).href]))).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverSounds = ${JSON.stringify(programSoundSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverMusic = ${JSON.stringify(Object.fromEntries(Object.entries(programMusicSources).map(([name, src]) => [name, new URL(src, `${baseURL}/`).href]))).replace(/</g, '\\u003c')};</script>
                          <script type="text/javascript" src="${baseURL}/processing.js"></script>

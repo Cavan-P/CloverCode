@@ -49,20 +49,49 @@ function getProfileContent(profileData, id, session, signal) {
     .catch(() => profileData);
 }
 
-function getProjects(profileData, id, session, supabase, signal, onProjects) {
+const INDEX_FIELDS =
+  'id,author_id,is_published,is_hidden,vote_count,created_at';
+
+// Only small sorting/filtering records are collected up front. Card payloads load on scroll.
+async function readProjectIndex(query, signal) {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    signal?.throwIfAborted();
+    const result = await query.range(offset, offset + 499).abortSignal(signal);
+    if (result.error) return result;
+    rows.push(...(result.data ?? []));
+    if ((result.data?.length ?? 0) < 500) return { data: rows, error: null };
+  }
+}
+
+function getProjects(
+  profileData,
+  id,
+  session,
+  supabase,
+  signal,
+  onProjects,
+  indexOnly = false,
+) {
   let query = supabase
     .from('projects')
     .select(
-      'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail',
+      indexOnly
+        ? INDEX_FIELDS
+        : 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail',
     )
     .eq('author_id', id);
 
   // Unpublished programs are shared by direct link, not through public profiles.
   if (session?.user.id !== id) query = query.eq('is_published', true);
 
-  query = query.order('created_at', { ascending: false });
+  query = query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
 
-  return query.then(async ({ data: projectData, error: projectError }) => {
+  return (
+    indexOnly ? readProjectIndex(query, signal) : Promise.resolve(query)
+  ).then(async ({ data: projectData, error: projectError }) => {
     if (projectError) return Promise.reject(getErrors([projectError.message]));
     if (!projectData)
       return Promise.reject(getErrors(['Could not find projects.']));
@@ -101,6 +130,7 @@ async function getStarredProjects(
   supabase,
   signal,
   onProjects,
+  indexOnly = false,
 ) {
   if (session?.user.id !== id) {
     profileData.favoriteProjects = [];
@@ -125,13 +155,19 @@ async function getStarredProjects(
     profileData.favoriteProjects = [];
     return profileData;
   }
-  const { data, error } = await supabase
+  const query = supabase
     .from('projects')
     .select(
-      'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
+      indexOnly
+        ? INDEX_FIELDS
+        : 'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
     )
     .in('id', ids)
-    .eq('is_published', true);
+    .eq('is_published', true)
+    .order('id', { ascending: false });
+  const { data, error } = await (indexOnly
+    ? readProjectIndex(query, signal)
+    : query);
   if (error) throw getErrors([error.message]);
   profileData.favoriteProjects = data ?? [];
   onProjects?.();
@@ -148,6 +184,7 @@ function getContributingProjects(
   supabase,
   signal,
   onProjects,
+  indexOnly = false,
 ) {
   if (session?.user.id !== id) {
     profileData.contributingProjects = [];
@@ -175,7 +212,9 @@ function getContributingProjects(
       let contributedQuery = supabase
         .from('projects')
         .select(
-          'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
+          indexOnly
+            ? INDEX_FIELDS
+            : 'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
         )
         .in('id', contributedIds)
         .order('created_at', { ascending: false });
@@ -184,7 +223,14 @@ function getContributingProjects(
         contributedQuery = contributedQuery.eq('is_published', true);
       }
 
-      return contributedQuery.then(
+      return (
+        indexOnly
+          ? readProjectIndex(
+              contributedQuery.order('id', { ascending: false }),
+              signal,
+            )
+          : Promise.resolve(contributedQuery)
+      ).then(
         async ({
           data: contributedProjects,
           error: contributedProjectsError,
@@ -214,6 +260,7 @@ export default async function loadProfile(
     onUpdate?: (profile: any) => void;
     signal?: AbortSignal;
     timeoutMs?: number;
+    projectIndexOnly?: boolean;
   } = {},
 ): Promise<any> {
   if (!id || typeof id !== 'string') {
@@ -289,14 +336,30 @@ export default async function loadProfile(
     ),
     section('posts', () => getProfilePosts(profileData, id, supabase)),
     section('projects', (signal) =>
-      getProjects(profileData, id, session, supabase, signal, () => {
-        if (!signal.aborted) ready('projects');
-      }),
+      getProjects(
+        profileData,
+        id,
+        session,
+        supabase,
+        signal,
+        () => {
+          if (!signal.aborted) ready('projects');
+        },
+        options.projectIndexOnly,
+      ),
     ),
     section('starred', (signal) =>
-      getStarredProjects(profileData, id, session, supabase, signal, () => {
-        if (!signal.aborted) ready('starred');
-      }),
+      getStarredProjects(
+        profileData,
+        id,
+        session,
+        supabase,
+        signal,
+        () => {
+          if (!signal.aborted) ready('starred');
+        },
+        options.projectIndexOnly,
+      ),
     ),
     section('contributing', (signal) =>
       getContributingProjects(
@@ -308,6 +371,7 @@ export default async function loadProfile(
         () => {
           if (!signal.aborted) ready('contributing');
         },
+        options.projectIndexOnly,
       ),
     ),
   ]);

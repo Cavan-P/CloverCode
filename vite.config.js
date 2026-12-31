@@ -24,6 +24,10 @@ const jsWithJsx = {
 function cleanUrls() {
   let base;
   const rewrite = (req, _res, next) => {
+    // Sandboxed previews use Origin: null when preloading bundled image assets.
+    if (req.headers.origin === 'null' && /\/(?:src\/)?assets\//.test(req.url)) {
+      _res.setHeader('Access-Control-Allow-Origin', '*');
+    }
     const [path, query] = req.url.split(/\?(.*)/s);
     const route = path.startsWith(base) ? path.slice(base.length) : null;
     if (route === 'privacy') req.url = `${base}privacy.html`;
