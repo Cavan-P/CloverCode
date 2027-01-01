@@ -28,7 +28,22 @@ function stream(){
     );
 }
 
+self.mouse = { x: 0, y: 0, down: false }
+
+const keys = new Set();
+self.keyDown = key => keys.has(key);
+
 self.onmessage = async ({ data }) => {
+    if(data.type === 'mouse') return void Object.assign(self.mouse, data.mouse);
+
+    if(data.type === 'key'){
+        if(data.key === null) keys.clear();
+        else if(data.down) keys.add(data.key)
+        else keys.delete(data.key);
+
+        return;
+    }
+
     const { files, entry, stdin, clover } = data;
     
     try {

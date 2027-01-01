@@ -46,6 +46,12 @@ module Clover
     end
 end
 
+def mouse_x = JS.global[:mouse][:x].to_f
+def mouse_y = JS.global[:mouse][:y].to_f
+def mouse_down? = JS.global[:mouse][:down] == JS::True
+
+def key_down?(key) = JS.global.keyDown(key) == JS::True
+
 def clear(color = "#000000") = Clover.add("clear", color)
 
 def animate(&block) = Clover.animate(block)

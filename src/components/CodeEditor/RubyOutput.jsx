@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 
-import { CANVAS_SIZE, drawFrame } from '../../lib/cppGraphics';
+import { CANVAS_SIZE, drawFrame, keyName } from '../../lib/cppGraphics';
 
 import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
 import { RUBY_ENTRY } from '../../lib/rubyProject';
@@ -64,6 +64,12 @@ const RubyOutput = forwardRef(function RubyOutput(
     const result = await runner.current.run(files, {
       onStatus: (step) => setStatus(STATUS[step]),
       onFrame: (commands) => {
+        if (
+          !drawn.current &&
+          /^(BODY|BUTTON)$/.test(document.activeElement?.tagName)
+        )
+          canvas.current.focus({ preventScroll: true });
+
         drawn.current = true;
         drawFrame(context, commands);
       },
@@ -86,6 +92,31 @@ const RubyOutput = forwardRef(function RubyOutput(
 
     setBusy(false);
     setStatus(STATUS[result.status]);
+  }
+
+  function sendMouse(event, down) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const side = Math.min(box.width, box.height);
+    const left = box.left + (box.width - side) / 2;
+    const top = box.top + (box.height - side) / 2;
+
+    runner.current?.send({
+      type: 'mouse',
+      mouse: {
+        x: ((event.clientX - left) / side) * CANVAS_SIZE,
+        y: ((event.clientY - top) / side) * CANVAS_SIZE,
+        down,
+      },
+    });
+  }
+
+  function sendKey(event, down) {
+    if (['Tab', 'Escape'].includes(event.code)) return;
+    if (down && (event.ctrlKey || event.metaKey)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    runner.current?.send({ type: 'key', key: keyName(event.code), down });
   }
 
   function captureThumbnail() {
@@ -116,6 +147,18 @@ const RubyOutput = forwardRef(function RubyOutput(
           width={CANVAS_SIZE * RESOLUTION}
           height={CANVAS_SIZE * RESOLUTION}
           aria-label="Program graphics"
+          tabIndex={0}
+          onPointerDown={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            event.currentTarget.setPointerCapture(event.pointerId);
+
+            sendMouse(event, true);
+          }}
+          onPointerMove={(event) => sendMouse(event, event.buttons > 0)}
+          onPointerUp={(event) => sendMouse(event, false)}
+          onKeyDown={(event) => sendKey(event, true)}
+          onKeyUp={(event) => sendKey(event, false)}
+          onBlur={() => runner.current?.send({ type: 'key', key: null })}
         />
       </div>
     </div>
