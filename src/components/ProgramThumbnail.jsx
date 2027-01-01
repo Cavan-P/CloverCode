@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import '../styles/program-thumbnail.css';
 
-/** Keep the artwork intact, with a blurred copy filling the surrounding space. */
+/** Keep the artwork intact, trimming only matching blank margins. */
 export default function ProgramThumbnail({ src }) {
   const [image, setImage] = useState(null);
   const [uncors, setUncors] = useState(null);
@@ -57,11 +57,15 @@ export default function ProgramThumbnail({ src }) {
       };
       const w = canvas.width,
         h = canvas.height;
-      const top = edge(h, w, (n, x) => [x, n]);
-      const bottom = edge(h, w, (n, x) => [x, h - n - 1]);
-      const left = edge(w, h, (n, y) => [n, y]);
-      const right = edge(w, h, (n, y) => [w - n - 1, y]);
-      if (top || bottom || left || right)
+      let top = edge(h, w, (n, x) => [x, n]);
+      let bottom = edge(h, w, (n, x) => [x, h - n - 1]);
+      let left = edge(w, h, (n, y) => [n, y]);
+      let right = edge(w, h, (n, y) => [w - n - 1, y]);
+      // Only trim matching pairs of margins; a one-sided blank edge is likely artwork.
+      const matched = (a, b) => a > 0 && b > 0 && Math.abs(a - b) <= 2;
+      if (!matched(top, bottom)) top = bottom = 0;
+      if (!matched(left, right)) left = right = 0;
+      if (top || left)
         bounds = {
           ratio:
             (img.naturalWidth * (w - left - right)) /
@@ -81,17 +85,6 @@ export default function ProgramThumbnail({ src }) {
   if (!src) return <span className="program-thumbnail" aria-hidden="true" />;
   return (
     <span className="program-thumbnail" aria-hidden="true">
-      <img
-        className="program-thumbnail-backdrop"
-        src={imageSrc}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        crossOrigin={crossOrigin}
-        onError={() => {
-          if (uncors !== src) setUncors(src);
-        }}
-      />
       <span
         className="program-thumbnail-art"
         style={

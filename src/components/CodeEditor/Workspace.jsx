@@ -42,6 +42,7 @@ import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
 import { editorTabKey } from '../../lib/editorTabKey';
+import { editorDefinitions } from '../../lib/editorDefinitions';
 import { editorIndentGuides } from '../../lib/editorIndentGuides';
 import { editorLineScroll } from '../../lib/editorLineScroll';
 import { watLanguage } from '../../lib/watLanguage';
@@ -630,6 +631,7 @@ export default function Workspace({ type, data, children }) {
       indentExtensions,
       editorTabKey,
       editorLineScroll,
+      editorDefinitions,
       showGuides ? editorIndentGuides : [],
     ],
     [
