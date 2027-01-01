@@ -12,6 +12,7 @@ export const documentationSections = [
   { id: 'glsl', label: 'GLSL / Shaders' },
   { id: 'wat', label: 'WebAssembly / WAT', available: true },
   { id: 'cpp', label: 'C++', available: true },
+  { id: 'python', label: 'Python', available: true },
 ];
 
 const SECTION_STORAGE_KEY = 'clovercode:documentation-section';
@@ -59,6 +60,7 @@ export function getDocumentationSection(
   if (type === 'shader' || type === 'glsl' || code?.kind === 'shader')
     return 'glsl';
   if (type === 'cpp' || code?.kind === 'cpp') return 'cpp';
+  if (type === 'python' || code?.kind === 'python') return 'python';
   if (type === 'wat' || code?.kind === 'wat') {
     return /\.wat$/i.test(activeFileName ?? '') ? 'wat' : 'web-development';
   }

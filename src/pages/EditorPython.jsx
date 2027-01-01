@@ -6,9 +6,13 @@ import { useState } from 'react';
 import CodeEditor from '../components/CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
 import { PYTHON_ENTRY, PYTHON_STARTER } from '../lib/pythonProject';
+import { useProfileStatus } from '../App';
+import ProjectLowerSection from '../components/LazyProjectLowerSection';
 
 export default function EditorPython() {
   const { session } = useAuth();
+  const profileStatus = useProfileStatus(session?.user.id);
+  const [projectTab, setProjectTab] = useState('documentation');
   const [project, setProject] = useState(() => ({
     title: 'New Python Project',
     code: {
@@ -29,6 +33,18 @@ export default function EditorPython() {
         setProject={setProject}
         currentUserId={session?.user.id}
         openHelpRequests={false}
+      />
+      <ProjectLowerSection
+        documentationSection="python"
+        isNew={true}
+        isPublished={false}
+        identity={{
+          project,
+          currentUserId: session?.user.id,
+          session,
+          profile: profileStatus,
+        }}
+        tabs={{ projectTab, setProjectTab }}
       />
     </main>
   );

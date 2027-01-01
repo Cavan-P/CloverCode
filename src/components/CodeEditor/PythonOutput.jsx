@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { createPythonRunner } from '../../lib/pythonRunner';
+import { cleanTraceback, errorLine } from '../../lib/pythonDiagnostics';
 import '../../styles/python-output.css';
 
 const STATUS = {
@@ -29,7 +30,7 @@ const STATUS = {
  * @memberof module:components/CodeEditor/PythonOutput~
  */
 const PythonOutput = forwardRef(function PythonOutput(
-  { files, controls, onConsole },
+  { files, controls, onConsole, onDiagnostics },
   ref,
 ) {
   const runner = useRef(null);
@@ -49,6 +50,7 @@ const PythonOutput = forwardRef(function PythonOutput(
     setImages([]);
     setPages([]);
     onConsole([], true);
+    onDiagnostics('');
     // The console takes whole lines, so hold back an unfinished one briefly.
     let partial = '';
     let timer = null;
@@ -75,7 +77,12 @@ const PythonOutput = forwardRef(function PythonOutput(
     });
     if (id !== latest.current) return clearTimeout(timer);
     flush();
-    if (result.error) log([result.error], 'error');
+    if (result.error) {
+      const text = cleanTraceback(result.error);
+      const line = errorLine(text, 'main.py');
+      onConsole([{ level: 'error', text, line }]);
+      onDiagnostics(text);
+    }
     setBusy(false);
     setStatus(STATUS[result.status]);
   }

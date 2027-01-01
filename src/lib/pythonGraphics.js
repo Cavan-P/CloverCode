@@ -18,13 +18,40 @@ def _send_frame(force=False):
     pygame.image.save(surface, buffer, "frame.png")
     _emit("frame", base64.b64encode(buffer.getvalue()).decode())
 
+# The browser build of pygame has no display in a worker, so the "screen" is
+# an ordinary surface and each flip() is sent to the page as a picture.
+_screen = None
+
 def _patch_pygame():
-    import os
-    os.environ["SDL_VIDEODRIVER"] = "dummy"
-    os.environ["SDL_AUDIODRIVER"] = "dummy"
+    global _screen
     import pygame
+    _screen = None
+
+    def set_mode(size=(600, 400), *args, **kwargs):
+        global _screen
+        _screen = pygame.Surface(size if size != (0, 0) else (600, 400))
+        return _screen
+
+    def init():
+        pygame.font.init()
+        return (1, 0)
+
+    def nothing(*args, **kwargs):
+        return None
+
+    pygame.init = init
+    pygame.display.init = pygame.display.set_caption = pygame.display.set_icon = nothing
+    pygame.display.set_mode = set_mode
+    pygame.display.get_surface = lambda: _screen
+    pygame.display.get_init = lambda: _screen is not None
     pygame.display.flip = lambda: _send_frame()
     pygame.display.update = lambda *args: _send_frame()
+    pygame.event.get = lambda *args, **kwargs: []
+    pygame.event.pump = nothing
+    pygame.event.poll = lambda: pygame.event.Event(pygame.NOEVENT)
+    pygame.key.get_pressed = lambda: pygame.key.ScancodeWrapper([False] * 512)
+    pygame.mouse.get_pos = lambda: (0, 0)
+    pygame.mouse.get_pressed = lambda *args, **kwargs: (False, False, False)
 
 def _finish():
     turtle = sys.modules.get("turtle")

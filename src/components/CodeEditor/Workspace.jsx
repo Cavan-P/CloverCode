@@ -16,6 +16,7 @@ import { setDiagnostics } from '@codemirror/lint';
 import { cppDiagnostics } from '../../lib/cppDiagnostics';
 import CppOutput from './CppOutput';
 import PythonOutput from './PythonOutput';
+import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
 import { python } from '@codemirror/lang-python';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
@@ -562,13 +563,11 @@ export default function Workspace({ type, data, children }) {
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
   useEffect(() => {
-    if (type !== 'cpp' || !editorView) return;
+    if ((type !== 'cpp' && type !== 'python') || !editorView) return;
+    const read = type === 'cpp' ? cppDiagnostics : pythonDiagnostics;
     const { state } = editorView;
     editorView.dispatch(
-      setDiagnostics(
-        state,
-        cppDiagnostics(compilerOutput, activeName, state.doc),
-      ),
+      setDiagnostics(state, read(compilerOutput, activeName, state.doc)),
     );
   }, [type, editorView, compilerOutput, activeName]);
   const saveFromShortcut = data.saveFromShortcut;
@@ -1709,6 +1708,7 @@ export default function Workspace({ type, data, children }) {
                       files={data.files}
                       controls={pythonControls}
                       onConsole={handleConsole}
+                      onDiagnostics={setCompilerOutput}
                     />
                   ) : (
                     <SandboxPreview
