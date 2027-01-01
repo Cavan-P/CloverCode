@@ -288,7 +288,7 @@ export default function Settings({
     }
     if (
       !window.confirm(
-        `Remove "${project.title}" as a contest? This does NOT remove it as a project, but removes contest-specific features. Entries not be associated with it anymore, but will not be deleted`,
+        `Remove "${project.title}" as a contest? This does NOT remove it as a project, but removes contest-specific features. Entries will not be associated with it anymore, but will not be deleted`,
       )
     )
       return;
