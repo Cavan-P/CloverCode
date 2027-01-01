@@ -20,6 +20,7 @@ import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
 import { python } from '@codemirror/lang-python';
 import RubyOutput from './RubyOutput';
 import { rubyDiagnostics } from '../../lib/rubyDiagnostics';
+import { ruby } from '@codemirror/legacy-modes/mode/ruby';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -44,7 +45,12 @@ import { editorTabKey } from '../../lib/editorTabKey';
 import { editorIndentGuides } from '../../lib/editorIndentGuides';
 import { editorLineScroll } from '../../lib/editorLineScroll';
 import { watLanguage } from '../../lib/watLanguage';
-import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
+import {
+  foldAll,
+  foldGutter,
+  indentUnit,
+  StreamLanguage,
+} from '@codemirror/language';
 import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import {
@@ -90,6 +96,8 @@ const editorFoldGutter = foldGutter({
   },
 });
 
+const rubyLanguage = StreamLanguage.define(ruby);
+
 const FILE_LANGUAGE_BY_EXTENSION = {
   html: htmlLang,
   htm: htmlLang,
@@ -112,6 +120,7 @@ const FILE_LANGUAGE_BY_EXTENSION = {
   hpp: cpp,
   wat: () => watLanguage,
   py: python,
+  rb: () => rubyLanguage,
 };
 
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
