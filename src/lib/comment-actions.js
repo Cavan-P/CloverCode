@@ -27,7 +27,7 @@ export async function createComment({
     if (error) throw new Error(error.message);
     return;
   }
-  await contentRequest(
+  return contentRequest(
     `/api/v2/projects/${encodeURIComponent(projectId)}/comments`,
     {
       method: 'POST',

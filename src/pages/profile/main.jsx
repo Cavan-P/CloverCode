@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import handleSubscribe from './subscribe';
 
 import ProfileHero from './ProfileHero';
+import ProfileStats from '../../components/ProfileStats';
 import ProfileSkeleton from '../../components/ProfileSkeleton';
 import ProfileProjectsSkeleton from '../../components/ProfileProjectsSkeleton';
 import ProfileProjects from './ProfileProjects';
@@ -211,6 +212,7 @@ export default function Profile({ id }) {
               subscribeToProfile,
             }}
           />
+          <ProfileStats userId={id} />
         </div>
         <div className="profile-content-heading">
           <div
