@@ -283,12 +283,12 @@ export default function SettingsModal({
               )}
               {settingContest && (
                 <button
-                  className="contest-delete-button"
+                  className="button-secondary contest-delete-button"
                   type="button"
                   onClick={deleteContest}
                   disabled={settingSaving || settingDeleting}
                 >
-                  {settingDeleting ? 'Deleting…' : 'Delete contest'}
+                  {settingDeleting ? 'Deleting…' : 'Delete as contest'}
                 </button>
               )}
 
