@@ -66,17 +66,10 @@ const indexHtml = `<!doctype html>
   <style>
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #080b14; }
     #shader-canvas { display: block; width: 100%; height: 100%; }
-    #shader-status {
-      position: fixed; right: 12px; bottom: 10px; max-width: min(80vw, 700px);
-      padding: 6px 9px; border-radius: 6px; background: #080b14cc; color: #b7c5dd;
-      font: 12px/1.4 system-ui, sans-serif; pointer-events: none;
-    }
-    #shader-status.is-error { color: #ffaaa6; white-space: pre-wrap; }
   </style>
 </head>
 <body>
   <canvas id="shader-canvas" aria-label="Live shader output"></canvas>
-  <div id="shader-status" role="status"></div>
   <script>window.shaderPassFiles = /*SHADER_PASS_FILES*/;</script>
   <script>window.shaderAssets = /*SHADER_ASSETS*/;</script>
   <script>window.shaderBufferOptions = /*SHADER_BUFFER_OPTIONS*/;</script>

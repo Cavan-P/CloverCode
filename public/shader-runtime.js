@@ -4,7 +4,6 @@
  */
 (() => {
   const canvas = document.getElementById('shader-canvas');
-  const status = document.getElementById('shader-status');
 
   const imageFile = 'image.glsl';
   const passFiles = Array.isArray(window.shaderPassFiles)
@@ -76,36 +75,9 @@ void main() {
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }`;
 
-  // Status notices are displayed over the shader preview.
-  let statusTimeout = null;
-  /**
-   * Shows a notice over the canvas. Errors stay; others hide after 3 seconds.
-   * @param {string} message
-   * @param {boolean} [isError]
-   * @function showStatus
-   * @memberof module:preview/shader-runtime~
-   */
-  function showStatus(message, isError = false) {
-    if (statusTimeout !== null) {
-      clearTimeout(statusTimeout);
-      statusTimeout = null;
-    }
-
-    status.hidden = false;
-    status.textContent = message;
-    status.classList.toggle('is-error', isError);
-
-    if (!isError) {
-      statusTimeout = setTimeout(() => {
-        status.hidden = true;
-        statusTimeout = null;
-      }, 3000);
-    }
-  }
-
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true });
   if (!gl) {
-    showStatus('WebGL 2 is unavailable in this browser.', true);
+    console.error('WebGL 2 is unavailable in this browser.');
     return;
   }
 
@@ -930,8 +902,6 @@ void main() {
    * @memberof module:preview/shader-runtime~
    */
   async function start() {
-    showStatus('Compiling shader passes…');
-
     const channelNames = bufferPasses.map((pass) => pass.channel);
 
     if (new Set(channelNames).size !== channelNames.length) {
@@ -1028,6 +998,6 @@ void main() {
   start().catch((error) => {
     window.__cloverPreviewFailed?.();
     releaseResources();
-    showStatus(error instanceof Error ? error.message : String(error), true);
+    console.error(error);
   });
 })();
