@@ -148,33 +148,25 @@ const punishUser = async (
  * @function removeComment
  * @memberof module:pages/ModCenter~
  */
-const removeComment = async (session, report, onCommentRemoved) => {
+const removeComment = async (
+  session,
+  report,
+  onCommentRemoved,
+  onResolved,
+  setResolveFormOpen,
+) => {
   if (!window.confirm('Remove this comment and its replies?')) return;
   await contentRequest(`/api/v2/comments/${contentId(report.target_id)}`, {
     method: 'DELETE',
     session,
   });
   onCommentRemoved();
-
   await resolveReport(
     session,
     report,
     'removed',
     onResolved,
     setResolveFormOpen,
-  );
-
-  // at the button
-  void perform(
-    () =>
-      removeComment(
-        session,
-        report,
-        onCommentRemoved,
-        onResolved,
-        setResolveFormOpen,
-      ),
-    setActionError,
   );
 };
 /**
@@ -364,8 +356,16 @@ const ResolveForm = ({
             !target.deletedAt && (
               <button
                 onClick={() =>
-                  void perform(() =>
-                    removeComment(session, report, onCommentRemoved),
+                  void perform(
+                    () =>
+                      removeComment(
+                        session,
+                        report,
+                        onCommentRemoved,
+                        onResolved,
+                        setResolveFormOpen,
+                      ),
+                    setActionError,
                   )
                 }
               >
@@ -825,7 +825,7 @@ const ModCenter = () => {
         ]
           .filter(
             (row) =>
-              row.target_type === category && row.status === 'unresolved',
+              row.target_type === category && row.status.startsWith(statusTab),
           )
           .sort((a, b) =>
             (b.created_at ?? '').localeCompare(a.created_at ?? ''),
@@ -919,6 +919,8 @@ const ModCenter = () => {
         {error && <p className="state-error">{error.message ?? error}</p>}
         <div className="reports-wrapper">
           {reports.map((report, index) => {
+            if (report.status !== 'unresolved' && statusTab === 'unresolved')
+              return null;
             const reporterProfile = report.profiles;
             const target = targets[index] ?? {};
             const targetHref =
@@ -971,16 +973,18 @@ const ModCenter = () => {
                       : 'Comment content is unavailable.'}
                   </p>
                 )}
-                <div className="report-actions">
-                  <button
-                    onClick={() => {
-                      setResolveFormOpen(true);
-                      setSelectedReportIndex(index);
-                    }}
-                  >
-                    Resolve
-                  </button>
-                </div>
+                {report.status === 'unresolved' && (
+                  <div className="report-actions">
+                    <button
+                      onClick={() => {
+                        setResolveFormOpen(true);
+                        setSelectedReportIndex(index);
+                      }}
+                    >
+                      Resolve
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
