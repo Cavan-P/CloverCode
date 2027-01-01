@@ -11,6 +11,8 @@ import {
   useState,
 } from 'react';
 
+import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
+import { RUBY_ENTRY } from '../../lib/rubyProject';
 import { createPortal } from 'react-dom';
 import { createRubyRunner } from '../../lib/rubyRunner';
 import '../../styles/python-output.css';
@@ -24,7 +26,7 @@ const STATUS = {
 };
 
 const RubyOutput = forwardRef(function RubyOutput(
-  { files, controls, onConsole },
+  { files, controls, onConsole, onDiagnostics },
   ref,
 ) {
   const runner = useRef(null);
@@ -40,6 +42,8 @@ const RubyOutput = forwardRef(function RubyOutput(
     runner.current ??= createRubyRunner();
     setBusy(true);
     onConsole([], true);
+
+    onDiagnostics('');
 
     let partial = '';
     const log = (lines, level = 'log') =>
@@ -57,7 +61,12 @@ const RubyOutput = forwardRef(function RubyOutput(
 
     if (id !== latest.current) return;
     if (partial) log([partial]);
-    if (result.error) log([result.error], 'error');
+    if (result.error) {
+      const text = cleanError(result.error);
+      const line = errorLine(text, RUBY_ENTRY);
+      onConsole([{ level: 'error', text, line }]);
+      onDiagnostics(text);
+    }
 
     setBusy(false);
     setStatus(STATUS[result.status]);

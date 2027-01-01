@@ -19,6 +19,7 @@ import PythonOutput from './PythonOutput';
 import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
 import { python } from '@codemirror/lang-python';
 import RubyOutput from './RubyOutput';
+import { rubyDiagnostics } from '../../lib/rubyDiagnostics';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -556,8 +557,13 @@ export default function Workspace({ type, data, children }) {
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
   useEffect(() => {
-    if ((type !== 'cpp' && type !== 'python') || !editorView) return;
-    const read = type === 'cpp' ? cppDiagnostics : pythonDiagnostics;
+    const read = {
+      cpp: cppDiagnostics,
+      python: pythonDiagnostics,
+      ruby: rubyDiagnostics,
+    }[type];
+    if (!read || !editorView) return;
+
     const { state } = editorView;
     editorView.dispatch(
       setDiagnostics(state, read(compilerOutput, activeName, state.doc)),
@@ -1714,6 +1720,7 @@ export default function Workspace({ type, data, children }) {
                       files={data.files}
                       controls={rubyControls}
                       onConsole={handleConsole}
+                      onDiagnostics={setCompilerOutput}
                     />
                   ) : (
                     <SandboxPreview
