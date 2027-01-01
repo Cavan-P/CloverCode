@@ -1,0 +1,115 @@
+/**
+ * Preview for Python projects. Figures show here, text goes to the console.
+ * @module components/CodeEditor/PythonOutput
+ */
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { createPythonRunner } from '../../lib/pythonRunner';
+import '../../styles/python-output.css';
+
+const STATUS = {
+  loading: 'Loading Python…',
+  packages: 'Loading libraries…',
+  running: 'Running…',
+  ok: 'Finished. Printed text is in the console.',
+  stopped: 'Stopped.',
+  error: 'Stopped with an error. See the console.',
+};
+
+/**
+ * @param {Object} props `files`, `controls` (heading element for Run and Stop)
+ * and `onConsole(entries, reset)`. The ref exposes `run()`.
+ * @function PythonOutput
+ * @memberof module:components/CodeEditor/PythonOutput~
+ */
+const PythonOutput = forwardRef(function PythonOutput(
+  { files, controls, onConsole },
+  ref,
+) {
+  const runner = useRef(null);
+  const latest = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('Press Run to start your program.');
+  const [images, setImages] = useState([]);
+  const [stdin, setStdin] = useState('');
+
+  useEffect(() => () => runner.current?.dispose(), []);
+
+  async function run() {
+    const id = ++latest.current;
+    runner.current ??= createPythonRunner();
+    setBusy(true);
+    setImages([]);
+    onConsole([], true);
+    // The console takes whole lines, so hold back an unfinished one briefly.
+    let partial = '';
+    let timer = null;
+    const log = (lines, level = 'log') =>
+      onConsole(lines.map((text) => ({ level, text })));
+    const flush = () => {
+      clearTimeout(timer);
+      if (partial) log([partial]);
+      partial = '';
+    };
+    const result = await runner.current.run(files, {
+      stdin,
+      onStatus: (step) => setStatus(STATUS[step]),
+      onImage: (url) => setImages((current) => [...current, url].slice(-20)),
+      onOutput: (chunk) => {
+        clearTimeout(timer);
+        const lines = (partial + chunk).split('\n');
+        partial = lines.pop();
+        if (lines.length) log(lines);
+        timer = setTimeout(flush, 200);
+      },
+    });
+    if (id !== latest.current) return clearTimeout(timer);
+    flush();
+    if (result.error) log([result.error], 'error');
+    setBusy(false);
+    setStatus(STATUS[result.status]);
+  }
+
+  useImperativeHandle(ref, () => ({ run }));
+
+  return (
+    <div className="python-output">
+      {controls &&
+        createPortal(
+          <button
+            type="button"
+            className="shader-control-button"
+            onClick={busy ? () => runner.current.stop() : run}
+          >
+            {busy ? 'Stop' : 'Run'}
+          </button>,
+          controls,
+        )}
+      <p role="status">{status}</p>
+      <div className="python-figures">
+        {images.map((url, index) => (
+          <img key={index} src={url} alt={`Figure ${index + 1}`} />
+        ))}
+      </div>
+      <details>
+        <summary>Program input</summary>
+        <textarea
+          aria-label="Lines for input(), entered before you run"
+          placeholder="One line for each input() call, entered before you run"
+          rows="3"
+          value={stdin}
+          spellCheck="false"
+          onChange={(event) => setStdin(event.target.value)}
+        />
+      </details>
+    </div>
+  );
+});
+
+export default PythonOutput;

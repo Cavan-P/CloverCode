@@ -1,0 +1,26 @@
+.python-output {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: auto;
+}
+.python-output p {
+  margin: 0;
+}
+.python-figures {
+  flex: 1;
+}
+.python-figures img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto 8px;
+  background: #fff;
+}
+.python-output textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: monospace;
+}

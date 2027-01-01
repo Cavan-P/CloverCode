@@ -34,6 +34,7 @@ import {
   SHADER_ASSETS,
 } from '../../lib/shaderProject';
 import { CPP_FILE_ERROR, CPP_FILE_RE } from '../../lib/cppProject';
+import { PYTHON_FILE_ERROR, PYTHON_FILE_RE } from '../../lib/pythonProject';
 import {
   buildWatPreviewHtml,
   parseWatProjectFiles,
@@ -217,13 +218,17 @@ export default function CodeEditor({
     project?.type === 'shader' || project?.code?.kind === 'shader';
   const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
   const isCppMode = project?.type === 'cpp' || project?.code?.kind === 'cpp';
-  const projectType = isCppMode
-    ? 'cpp'
-    : isWatMode
-      ? 'wat'
-      : isShaderMode
-        ? 'shader'
-        : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
+  const isPythonMode =
+    project?.type === 'python' || project?.code?.kind === 'python';
+  const projectType = isPythonMode
+    ? 'python'
+    : isCppMode
+      ? 'cpp'
+      : isWatMode
+        ? 'wat'
+        : isShaderMode
+          ? 'shader'
+          : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
   const canReorderFiles = projectType === 'html';
   const orderFiles = canReorderFiles ? keepEntryFirst : sortFilesForTabs;
   const editorReady = Boolean(project);
@@ -274,6 +279,7 @@ export default function CodeEditor({
   const previewRef = useRef(null);
   // Separate, because previewRef users expect the sandboxed preview's methods.
   const cppRef = useRef(null);
+  const pythonRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -605,6 +611,9 @@ export default function CodeEditor({
         error: 'Shader passes must use the .glsl file extension.',
       };
     }
+    if (isPythonMode && !PYTHON_FILE_RE.test(rawName.trim())) {
+      return { ok: false, error: PYTHON_FILE_ERROR };
+    }
     if (isCppMode && !CPP_FILE_RE.test(rawName.trim())) {
       return { ok: false, error: CPP_FILE_ERROR };
     }
@@ -657,6 +666,9 @@ export default function CodeEditor({
       };
     }
     //remembered this time.
+    if (isPythonMode && !PYTHON_FILE_RE.test(rawNewName.trim())) {
+      return { ok: false, error: PYTHON_FILE_ERROR };
+    }
     if (isCppMode && !CPP_FILE_RE.test(rawNewName.trim())) {
       return { ok: false, error: CPP_FILE_ERROR };
     }
@@ -785,6 +797,7 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function restartProgram() {
+    if (isPythonMode) return void pythonRef.current?.run();
     flushPreview(previewInput);
     setPreviewVersion((version) => version + 1);
   }
@@ -796,6 +809,12 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   async function save(spinoff = false) {
+    if (isPythonMode) {
+      setSaveProjectError(
+        'Saving Python programs is coming in the next update.',
+      );
+      return;
+    }
     if (!session?.user?.id) {
       setSaveSignInOpen(true);
       return;
@@ -909,7 +928,8 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          setAutoPreview:
+            isCppMode || isPythonMode ? undefined : setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -918,6 +938,7 @@ export default function CodeEditor({
           previewVersion,
           previewRef,
           cppRef,
+          pythonRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -928,7 +949,7 @@ export default function CodeEditor({
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
           lockedFileNames: isShaderMode
             ? ['image.glsl']
-            : isWatMode || isCppMode
+            : isWatMode || isCppMode || isPythonMode
               ? [entryFile]
               : [],
           allowFileAdd: true,
