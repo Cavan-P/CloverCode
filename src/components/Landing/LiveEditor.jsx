@@ -269,34 +269,191 @@ function draw() {
   fill(45, 85, 55); noStroke(); textSize(14);
   text('Click anywhere to plant a flower', 20, 30);
 }`,
-  ctx2d: `// Neon mountain drive. Change speed or colors to remix it.
-let time = 0;
-const speed = 3;
-function draw() {
-  ctx.fillStyle = '#17172e'; ctx.fillRect(0, 0, width, height);
-  const sun = ctx.createLinearGradient(0, 70, 0, 210);
-  sun.addColorStop(0, '#f8cd86'); sun.addColorStop(1, '#db70b0');
-  ctx.fillStyle = sun;
-  ctx.beginPath(); ctx.arc(210, 140, 65, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#363252'; ctx.beginPath(); ctx.moveTo(0, 235);
-  for (let x = 0; x <= width; x += 20) {
-    ctx.lineTo(x, 210 - Math.abs(Math.sin(x * 0.018)) * 55);
-  }
-  ctx.lineTo(width, 250); ctx.lineTo(0, 250); ctx.fill();
-  ctx.strokeStyle = '#bb79c2'; ctx.lineWidth = 1;
-  for (let i = -5; i <= 5; i++) {
-    ctx.beginPath(); ctx.moveTo(210, 240);
-    ctx.lineTo(210 + i * 110, 420); ctx.stroke();
-  }
-  for (let i = 0; i < 12; i++) {
-    const depth = ((i * 16 + time) % 180) / 180;
-    const y = 240 + depth * depth * 180;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(420, y); ctx.stroke();
-  }
-  ctx.fillStyle = '#efe4ff'; ctx.font = '14px system-ui';
-  time += speed * 0.2; requestAnimationFrame(draw);
+  ctx2d: `//Try messing with the fog, rain, wind, or the blurry lights.
+const maxDrops = 70;
+let slideSize = 12; //How big do the drops get before they start to fall?
+const wind = 2; //How much should the drops move to one side?
+const fogAmount = 0.4; //0-1, bigger value is more opaque
+const lightColors = ['#ffb347', '#ffb6b6', '#ffe29a', '#5ed3f3', '#c792ea'];
+
+slideSize = Math.max(3, slideSize / (1 + Math.abs(wind) * 0.25));
+
+const random = (min, max) => min + Math.random() * (max - min);
+
+//Draw the blurry lights
+const city = new OffscreenCanvas(width, height);
+const paint = city.getContext('2d');
+const sky = paint.createLinearGradient(0, 0, 0, height);
+sky.addColorStop(0, '#0d1630');
+sky.addColorStop(0.7, '#3b3560');
+sky.addColorStop(1, '#141324');
+paint.fillStyle = sky;
+paint.fillRect(0, 0, width, height);
+paint.globalCompositeOperation = 'lighter';
+
+for(let i = 0; i < 15; i++){
+  const x = random(0, width);
+  const y = random(height * 0.35, height);
+  const size = random(10, 34);
+  const glow = paint.createRadialGradient(x, y, 0, x, y, size);
+
+  glow.addColorStop(0, lightColors[i % lightColors.length]);
+  glow.addColorStop(0.75, lightColors[i % lightColors.length]);
+  glow.addColorStop(1, 'transparent');
+
+  paint.globalAlpha = random(0.15, 0.55);
+  paint.fillStyle = glow;
+  paint.fillRect(x - size, y - size, size * 2, size * 2);
 }
-draw();`,
+
+//Each drop gets its own version of the lights
+const lens = new OffscreenCanvas(60, 60);
+const shrink = lens.getContext('2d');
+shrink.imageSmoothingQuality = 'high';
+shrink.drawImage(city, 0, 0, 60, 60);
+
+//Fog to cover the 'glass' until it gets wiped away by a sliding droplet
+const fog = new OffscreenCanvas(width, height);
+const mist = fog.getContext('2d');
+mist.fillStyle = '#8fa3bf';
+mist.fillRect(0, 0, width, height);
+
+let drops = [];
+function addDrop(x, y, size){
+  drops.push({
+    x,
+    y,
+    size,
+    speed: 0,
+    stretch: 1,
+    angle: 0,
+    left: random(0.8, 1.1),
+    right: random(0.8, 1.1)
+  });
+}
+
+for(let i = 0; i < maxDrops; i++){
+  addDrop(random(0, width), random(0, height), random(4, 10));
+}
+
+function moveDrop(drop){
+  if(drop.size < slideSize){
+    drop.size += random(0, 0.03);
+    drop.stretch += (1 - drop.stretch) * 0.05;
+    return;
+  }
+
+  if(Math.random() < 0.06) drop.speed = random(0.3, 4.5);
+
+  drop.stretch += (1 + drop.speed * 0.16 - drop.stretch) * 0.1;
+  drop.y += drop.speed;
+
+  const slideX = Math.abs(random(-0.3, 0.3) * drop.speed) * wind;
+  const target = -Math.atan2(slideX, drop.speed);
+  drop.angle += (target - drop.angle) * 0.1;
+  drop.x += slideX;
+
+  mist.globalCompositeOperation = 'destination-out';
+  mist.beginPath();
+  mist.arc(drop.x, drop.y, drop.size * 0.8, 0, Math.PI * 2);
+  mist.fill();
+
+  if(Math.random() < drop.speed * 0.01){
+    addDrop(drop.x, drop.y - drop.size * 1.6, random(2, 4));
+    drop.size -= 1;
+  }
+
+  //Absorb drops if they collide
+  for(const other of drops){
+    if(other === drop || other.size > drop.size || other.y < drop.y) continue;
+
+    if(Math.hypot(other.x - drop.x, other.y - drop.y) < drop.size + other.size){
+      drop.size = Math.min(14, Math.hypot(drop.size, other.size * 0.5));
+      other.size = 0;
+    }
+  }
+}
+
+const shade = ctx.createRadialGradient(0, 0.25, 0.35, 0, 0.05, 1.2);
+shade.addColorStop(0, 'rgba(5, 8, 25, 0)');
+shade.addColorStop(0.6, 'rgba(5, 8, 25, 0.2)');
+shade.addColorStop(1, 'rgba(5, 8, 25, 0.85)');
+const shine = ctx.createRadialGradient(0, 0.75, 0, 0, 0.75, 0.75);
+shine.addColorStop(0, 'rgba(225, 235, 255, 0.5)');
+shine.addColorStop(1, 'rgba(225, 235, 255, 0)');
+const glint = ctx.createRadialGradient(-0.3, -0.45, 0, -0.3, -0.45, 0.28);
+glint.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+glint.addColorStop(0.4, 'rgba(255, 255, 255, 0.6)');
+glint.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+function traceDrop({ left, right, stretch }) {
+  const top = -stretch;
+  const neck = 0.6 / stretch;
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  ctx.bezierCurveTo(neck, top, right, -0.35, right, 0.2);
+  ctx.bezierCurveTo(right, 0.75, 0.5, 1.05, 0, 1.05);
+  ctx.bezierCurveTo(-0.5, 1.05, -left, 0.75, -left, 0.2);
+  ctx.bezierCurveTo(-left, -0.35, -neck, top, 0, top);
+}
+
+function drawDrop(drop) {
+  const { x, y, size, stretch } = drop;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(drop.angle);
+  ctx.scale(size, size);
+
+  ctx.translate(0, 0.18);
+  traceDrop(drop);
+  ctx.fillStyle = 'rgba(5, 8, 25, 0.25)';
+  ctx.fill();
+  ctx.translate(0, -0.18);
+
+  traceDrop(drop);
+  ctx.clip();
+  ctx.scale(1, -1);//Invert the scenery in the droplet
+  ctx.drawImage(lens, (x / width) * 20, 15 + (y / height) * 10, 40, 35,
+    -1.2, -1.1, 2.4, 1.1 + stretch);
+  ctx.scale(1, -1);
+  for (const layer of [shade, shine, glint]) {
+    ctx.fillStyle = layer;
+    ctx.fillRect(-1.2, -stretch, 2.4, stretch + 1.1);
+  }
+  ctx.restore();
+}
+
+let frame = 0;
+function draw(){
+  frame++;
+
+  if(frame % 10 === 0){
+    mist.globalCompositeOperation = 'source-over';
+    mist.globalAlpha = 0.06;
+    mist.fillRect(0, 0, width, height);
+    mist.globalAlpha = 1;
+  }
+
+  if(drops.length < maxDrops){
+    addDrop(random(0, width), random(0, height / 2), random(1, 4));
+  }
+
+  drops.forEach(moveDrop);
+  drops = drops.filter(drop => drop.size > 0 && drop.y < height + 20);
+  
+  ctx.drawImage(city, 0, 0);
+  
+  ctx.globalAlpha = fogAmount;
+  ctx.drawImage(fog, 0, 0);
+  ctx.globalAlpha = 1;
+
+  drops.forEach(drawDrop);
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+`,
 };
 
 function SketchDemo({ initialRenderer, active }) {
@@ -307,7 +464,7 @@ function SketchDemo({ initialRenderer, active }) {
     {
       pjs: 'Paddle ball',
       p5: 'Plant a little garden',
-      ctx2d: 'Neon mountain drive',
+      ctx2d: 'Rainy window',
     }[initialRenderer],
   );
   const [notice, setNotice] = useState(
