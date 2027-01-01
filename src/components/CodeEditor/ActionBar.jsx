@@ -19,6 +19,7 @@ import AudioCredits from '../AudioCredits';
 export default function ActionBar({ data }) {
   const {
     project,
+    currentUserId,
     setProject,
     projectTab,
     setProjectTab,
@@ -62,6 +63,7 @@ export default function ActionBar({ data }) {
           {restartProgram && <RestartButton restartProgram={restartProgram} />}
           <SpinoffButton
             project={project}
+            currentUserId={currentUserId}
             editorReady={editorReady}
             saveProgram={save}
           />

@@ -33,7 +33,6 @@ import {
   DEFAULT_SHADER_BUFFER_OPTIONS,
   SHADER_ASSETS,
 } from '../../lib/shaderProject';
-import { CPP_FILE_ERROR, CPP_FILE_RE } from '../../lib/cppProject';
 import {
   buildWatPreviewHtml,
   parseWatProjectFiles,
@@ -44,6 +43,8 @@ import { supabase } from '../../lib/supabase';
 import { uploadDataUrl } from '../../lib/storage';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
 import { getDocumentationSection } from '../../lib/documentationSections';
+import { getProjectType } from '../../lib/projectType';
+import { validateProjectFileName } from '../../lib/projectFileRules';
 
 // Components
 import Heading from './Heading';
@@ -104,32 +105,6 @@ function getWatSourceKey(files) {
 }
 
 /**
- * Converts older html/css/js code into one HTML page.
- * @param {Object} code
- * @returns {string}
- * @function toSingleHtml
- * @memberof module:components/CodeEditor/main~
- */
-function toSingleHtml(code) {
-  if (code?.format === 'single') return code?.source;
-  return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <style>
-      ${code?.css ?? ''}
-    </style>
-  </head>
-  <body>
-    ${code?.html ?? ''}
-    <script>
-    ${code?.js ?? ''}
-    </script>
-  </body>
-</html>`;
-}
-
-/**
  * Recovers the sketch from any saved format, including wrapped PJS pages. Falls back to the sample.
  * @param {Object|string} code
  * @returns {string}
@@ -156,41 +131,23 @@ function getJsSource(code) {
   return sampleP5;
 }
 
-/**
- * @param {Object} code
- * @returns {boolean}
- * @function isPjsCode
- * @memberof module:components/CodeEditor/main~
- */
-function isPjsCode(code) {
-  if (code?.format === 'multifile') return false;
-  return (
-    code?.format === 'pjs' ||
-    (code?.format === 'single' &&
-      typeof code.source === 'string' &&
-      (/processing\.js/.test(code.source) ||
-        /runPJS\(Program\)/.test(code.source)))
-  );
-}
 //Someone please make an actually serious example, I won't cause I don't want to hurt any feelings. - Bearkirb
 const sampleP5 = `// you can load fonts using "///font:font name" (case sensitive).
-// ANY font from Google Fonts is supported.
 ///font:Jura
-
-// setup runs once on program start
 function setup() {
   createCanvas(400, 400);
-  textAlign(LEFT, TOP);
-  textFont("Jura", 20)
+  textAlign(CENTER, CENTER);
+  textFont("Jura", 20);
+  noStroke();
 }
 
-// draw runs once per frame
 function draw() {
-  background(0, 0, 0);
-  fill(255, 0, 0);
-  ellipse(200, 200, 100, 100);
+  background(18, 24, 34);
+  const pulse = 70 + sin(frameCount * 0.05) * 12;
+  fill(72, 184, 132);
+  ellipse(width / 2, height / 2, pulse, pulse);
   fill(255);
-  text("Never dig straight down.\\n    -- Sun Tzu, probably", 10, 10);
+  text("Hello, CloverCode!", width / 2, height / 2);
 }`;
 
 /**
@@ -214,18 +171,11 @@ export default function CodeEditor({
 }) {
   const { session } = useAuth();
   const navigate = useNavigate();
-  //More bearkirb refactor magnets nooooooo
-  const isShaderMode =
-    project?.type === 'shader' || project?.code?.kind === 'shader';
-  const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
-  const isCppMode = project?.type === 'cpp' || project?.code?.kind === 'cpp';
-  const projectType = isCppMode
-    ? 'cpp'
-    : isWatMode
-      ? 'wat'
-      : isShaderMode
-        ? 'shader'
-        : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
+  const projectType = getProjectType(project);
+  const isShaderMode = projectType === 'shader';
+  const isWatMode = projectType === 'wat';
+  const isCppMode = projectType === 'cpp';
+  const isPythonMode = projectType === 'python';
   const canReorderFiles = projectType === 'html';
   const orderFiles = canReorderFiles ? keepEntryFirst : sortFilesForTabs;
   const editorReady = Boolean(project);
@@ -276,6 +226,7 @@ export default function CodeEditor({
   const previewRef = useRef(null);
   // Separate, because previewRef users expect the sandboxed preview's methods.
   const cppRef = useRef(null);
+  const pythonRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -601,21 +552,8 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function addFile(rawName) {
-    if (isShaderMode && !/\.glsl$/i.test(rawName.trim())) {
-      return {
-        ok: false,
-        error: 'Shader passes must use the .glsl file extension.',
-      };
-    }
-    if (isCppMode && !CPP_FILE_RE.test(rawName.trim())) {
-      return { ok: false, error: CPP_FILE_ERROR };
-    }
-    if (isWatMode && !/\.wat$/i.test(rawName.trim())) {
-      return {
-        ok: false,
-        error: 'WAT projects accept additional .wat modules only.',
-      };
-    }
+    const extensionError = validateProjectFileName(projectType, rawName, 'add');
+    if (extensionError) return extensionError;
 
     const normalized = normalizeFileName(rawName);
     if (!normalized.ok) return normalized;
@@ -651,23 +589,12 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function renameFile(oldName, rawNewName) {
-    //Check this before any possible ok returns.  Note to Bearkirb: If statement forest could be trimmed later. --it is later and I still haven't saddddd
-    if (isShaderMode && !/\.glsl$/i.test(rawNewName.trim())) {
-      return {
-        ok: false,
-        error: 'Shader passes must use the .glsl file extension.',
-      };
-    }
-    //remembered this time.
-    if (isCppMode && !CPP_FILE_RE.test(rawNewName.trim())) {
-      return { ok: false, error: CPP_FILE_ERROR };
-    }
-    if (isWatMode && !/\.wat$/i.test(rawNewName.trim())) {
-      return {
-        ok: false,
-        error: 'WAT modules must use the .wat file extension.',
-      };
-    }
+    const extensionError = validateProjectFileName(
+      projectType,
+      rawNewName,
+      'rename',
+    );
+    if (extensionError) return extensionError;
 
     if (oldName.toLowerCase() === entryFile.toLowerCase()) {
       return {
@@ -787,6 +714,7 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function restartProgram() {
+    if (isPythonMode) return void pythonRef.current?.run();
     flushPreview(previewInput);
     setPreviewVersion((version) => version + 1);
   }
@@ -813,6 +741,7 @@ export default function CodeEditor({
 
         previewRef,
         cppRef,
+        pythonRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,
@@ -913,7 +842,8 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          setAutoPreview:
+            isCppMode || isPythonMode ? undefined : setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -922,6 +852,7 @@ export default function CodeEditor({
           previewVersion,
           previewRef,
           cppRef,
+          pythonRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -932,7 +863,7 @@ export default function CodeEditor({
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
           lockedFileNames: isShaderMode
             ? ['image.glsl']
-            : isWatMode || isCppMode
+            : isWatMode || isCppMode || isPythonMode
               ? [entryFile]
               : [],
           allowFileAdd: true,
@@ -977,6 +908,7 @@ export default function CodeEditor({
         <ActionBar
           data={{
             project,
+            currentUserId,
             setProject,
             projectTab,
             setProjectTab,

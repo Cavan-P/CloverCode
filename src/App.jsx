@@ -42,6 +42,7 @@ const Maintenance = lazy(() => import('./pages/Maintenance'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
 const EditorCpp = lazy(() => import('./pages/EditorCpp'));
+const EditorPython = lazy(() => import('./pages/EditorPython'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
@@ -53,6 +54,7 @@ const Documentation = lazy(() => import('./pages/Documentation'));
 const Contests = lazy(() => import('./pages/Contests'));
 const CreateContest = lazy(() => import('./pages/CreateContest'));
 const Arcade = lazy(() => import('./pages/Arcade'));
+const Help = lazy(() => import('./pages/Help'));
 const ArcadeGame = lazy(() => import('./pages/ArcadeGame'));
 
 /**
@@ -272,7 +274,7 @@ function Nav() {
   return (
     <>
       <header className="site-header" ref={headerRef}>
-        <Link className="brand" to="/browse">
+        <a className="brand" href={import.meta.env.BASE_URL}>
           <img
             className="brand-logo"
             src={logo}
@@ -281,7 +283,7 @@ function Nav() {
             height="32"
           />
           CloverCode
-        </Link>
+        </a>
         <nav
           id="primary-nav"
           className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`}
@@ -293,6 +295,7 @@ function Nav() {
           <NavLink to="/browse" end>
             Browse Projects
           </NavLink>
+          <NavLink to="/help">Help</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">
@@ -572,6 +575,16 @@ function Nav() {
                 <strong>C++</strong>
                 <span>Console programs, compiled in your browser</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/python');
+                }}
+              >
+                <strong>Python</strong>
+                <span>NumPy, Matplotlib and more, run in your browser</span>
+              </button>
             </div>
           </section>
         </div>
@@ -685,6 +698,7 @@ function AppContent() {
               <Routes location={backgroundLocation || location}>
                 <Route path="/" element={<Navigate to="/browse" replace />} />
                 <Route path="/browse" element={<Home />} />
+                <Route path="/help" element={<Help />} />
                 <Route path="/contests" element={<Contests />} />
                 <Route path="/arcade" element={<Arcade />} />
                 <Route path="/arcade/:gameId" element={<ArcadeGame />} />
@@ -714,6 +728,10 @@ function AppContent() {
                 />
                 <Route path="/new/wat" element={newProgram(<EditorWat />)} />
                 <Route path="/new/cpp" element={newProgram(<EditorCpp />)} />
+                <Route
+                  path="/new/python"
+                  element={newProgram(<EditorPython />)}
+                />
                 <Route path="/project/:id" element={<Project />} />
                 <Route path="/profile/edit" element={<EditProfile />} />
                 <Route path="/profile/:id" element={<ProfileRoute />} />

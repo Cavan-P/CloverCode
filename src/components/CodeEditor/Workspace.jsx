@@ -15,6 +15,9 @@ import SandboxPreview from '../SandboxPreview';
 import { setDiagnostics } from '@codemirror/lint';
 import { cppDiagnostics } from '../../lib/cppDiagnostics';
 import CppOutput from './CppOutput';
+import PythonOutput from './PythonOutput';
+import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
+import { python } from '@codemirror/lang-python';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -85,6 +88,30 @@ const editorFoldGutter = foldGutter({
   },
 });
 
+const FILE_LANGUAGE_BY_EXTENSION = {
+  html: htmlLang,
+  htm: htmlLang,
+  svg: htmlLang,
+  xml: htmlLang,
+  css: cssLang,
+  js: javascript,
+  mjs: javascript,
+  cjs: javascript,
+  json: javascript,
+  glsl: glslLang,
+  vglsl: glslLang,
+  fglsl: glslLang,
+  vert: glslLang,
+  frag: glslLang,
+  cpp: cpp,
+  cc: cpp,
+  cxx: cpp,
+  h: cpp,
+  hpp: cpp,
+  wat: () => watLanguage,
+  py: python,
+};
+
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
 // fall back to plain text instead of being mis-highlighted.
 /**
@@ -97,39 +124,9 @@ const editorFoldGutter = foldGutter({
  */
 function getExtensionsForFile(fileName, isJsMode) {
   if (isJsMode) return [javascript()];
-  switch (getFileExtension(fileName)) {
-    case 'html':
-    case 'htm':
-    case 'svg':
-    case 'xml':
-      return [htmlLang()];
-    case 'css':
-      return [cssLang()];
-    case 'js':
-    case 'mjs':
-    case 'cjs':
-    case 'json':
-      return [javascript()];
-    case 'glsl':
-    case 'vglsl':
-    case 'fglsl':
-    case 'vert':
-    case 'frag':
-      return [glslLang()];
-    case 'wat':
-      return [watLanguage];
-    case 'cpp':
-    case 'cc':
-    case 'cxx':
-    case 'h':
-    case 'hpp':
-      return [cpp()];
-    default:
-      return [];
-  }
+  const createLanguage = FILE_LANGUAGE_BY_EXTENSION[getFileExtension(fileName)];
+  return createLanguage ? [createLanguage()] : [];
 }
-
-//Bearkirb note,  this needs refactor if more languages are to be added.
 /**
  * @param {Object} props `type` ('js', 'html', 'shader' or 'wat') and `data` from CodeEditor.
  * @function Workspace
@@ -558,13 +555,11 @@ export default function Workspace({ type, data, children }) {
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
   useEffect(() => {
-    if (type !== 'cpp' || !editorView) return;
+    if ((type !== 'cpp' && type !== 'python') || !editorView) return;
+    const read = type === 'cpp' ? cppDiagnostics : pythonDiagnostics;
     const { state } = editorView;
     editorView.dispatch(
-      setDiagnostics(
-        state,
-        cppDiagnostics(compilerOutput, activeName, state.doc),
-      ),
+      setDiagnostics(state, read(compilerOutput, activeName, state.doc)),
     );
   }, [type, editorView, compilerOutput, activeName]);
   const saveFromShortcut = data.saveFromShortcut;
@@ -634,6 +629,7 @@ export default function Workspace({ type, data, children }) {
   const hasConsole = type !== 'cpp' && type !== 'shader';
   // C++ puts its compiler controls here, where other projects have the console.
   const [cppDock, setCppDock] = useState(null);
+  const [pythonControls, setPythonControls] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -1586,6 +1582,12 @@ export default function Workspace({ type, data, children }) {
                     ? 'Output'
                     : 'Preview'}
             </div>
+            {type === 'python' && (
+              <div
+                className="shader-playback-controls"
+                ref={setPythonControls}
+              />
+            )}
             {type === 'shader' && (
               <div className="shader-playback-controls">
                 <button
@@ -1692,26 +1694,36 @@ export default function Workspace({ type, data, children }) {
                         }
                   }
                 >
-                  <SandboxPreview
-                    key={previewVersion}
-                    ref={previewRef}
-                    projectId={projectId}
-                    viewerId={viewerId}
-                    autoRetry={data.autoRetryPreview ?? false}
-                    active={workspaceActive}
-                    {...liveCode}
-                    enableProgramAudio={type === 'html'}
-                    captureEnabled
-                    onConsole={hasConsole ? handleConsole : undefined}
-                    programCode={isJsMode ? editedSource : undefined}
-                    viewportWidth={canvasWidth}
-                    viewportHeight={canvasHeight}
-                    scaleCanvasToFit={fillScreen}
-                    shaderBufferOptions={
-                      type === 'shader' ? shaderBufferOptions : undefined
-                    }
-                    shaderPaused={type === 'shader' ? shaderPaused : false}
-                  />
+                  {type === 'python' ? (
+                    <PythonOutput
+                      ref={data.pythonRef}
+                      files={data.files}
+                      controls={pythonControls}
+                      onConsole={handleConsole}
+                      onDiagnostics={setCompilerOutput}
+                    />
+                  ) : (
+                    <SandboxPreview
+                      key={previewVersion}
+                      ref={previewRef}
+                      projectId={projectId}
+                      viewerId={viewerId}
+                      autoRetry={data.autoRetryPreview ?? false}
+                      active={workspaceActive}
+                      {...liveCode}
+                      enableProgramAudio={type === 'html'}
+                      captureEnabled
+                      onConsole={hasConsole ? handleConsole : undefined}
+                      programCode={isJsMode ? editedSource : undefined}
+                      viewportWidth={canvasWidth}
+                      viewportHeight={canvasHeight}
+                      scaleCanvasToFit={fillScreen}
+                      shaderBufferOptions={
+                        type === 'shader' ? shaderBufferOptions : undefined
+                      }
+                      shaderPaused={type === 'shader' ? shaderPaused : false}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -1729,10 +1741,14 @@ export default function Workspace({ type, data, children }) {
         <ConsolePanel
           ref={consoleRef}
           lintSource={lintSource}
-          showProblems={!isWatMode}
-          showHelp={!isWatMode}
+          showProblems={!isWatMode && type !== 'python'}
+          showHelp={!isWatMode && type !== 'python'}
           onJump={jumpToProblem}
-          onCommand={(code) => previewRef.current?.runCommand(code)}
+          onCommand={
+            type === 'python'
+              ? undefined
+              : (code) => previewRef.current?.runCommand(code)
+          }
         />
       )}
       {children}

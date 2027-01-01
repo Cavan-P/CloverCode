@@ -316,7 +316,7 @@ const ConsolePanel = forwardRef(function ConsolePanel(
           )}
         </ul>
       )}
-      {open && tab === 'console' && (
+      {open && tab === 'console' && onCommand && (
         <textarea
           className="console-input"
           aria-label="Console command"

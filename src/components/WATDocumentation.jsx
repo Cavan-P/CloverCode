@@ -39,6 +39,7 @@ export default function WATDocumentation() {
         <a href="#wat-functions">Functions</a>
         <a href="#wat-control-flow">Control flow</a>
         <a href="#wat-memory">Memory</a>
+        <a href="#wat-tables">Tables</a>
         <a href="#wat-javascript">Using JavaScript</a>
         <a href="#wat-modules">Multiple WAT files</a>
         <a href="#wat-reference">Quick reference</a>
@@ -408,26 +409,376 @@ local.get $answer`)}
       <section id="wat-memory" className="docs-category wat-doc-section">
         <h3>Memory</h3>
         <p>
-          Linear memory is a contiguous array of bytes. Memory is measured in 64
-          KiB pages. Load and store instructions include a type and a byte
-          offset.
+          Linear memory is a contiguous, byte-addressed region. Which means it
+          behaves more like a JS typed array than a standard array (no simple
+          push/pop to change length.) WebAssembly memory is measured in 64 KiB
+          pages: the CloverCode WAT runtime starts with one shared page (65,536
+          bytes). A load or store uses an <code>i32</code>
+          address and accesses the number of bytes implied by its instruction.
         </p>
         {code(`(module
-  (memory (export "memory") 1)
-  (func (export "storeAtZero") (param $value i32)
-    i32.const 0
+  ;; Import the memory shared with index.js.
+  (import "env" "memory" (memory 1))
+  (export "memory" (memory 0))
+
+  (func (export "storeI32") (param $address i32) (param $value i32)
+    local.get $address
     local.get $value
-    i32.store)
-  (func (export "loadFromZero") (result i32)
+    i32.store align=4)
+
+  (func (export "loadI32") (param $address i32) (result i32)
+    local.get $address
+    i32.load align=4)
+)`)}
+        <p className="docs-note">
+          Note that the align keyword is not strictly necessary, and is only in
+          this example for exposure. It hints at the program when addresses are
+          multiples of 1, 2, or 4 for a performance boost on some processors.
+        </p>
+        <p>
+          The address passed to <code>i32.store</code> is on the stack before
+          the value; the instruction consumes both. Loads consume an address and
+          push the value they read. <code>offset=N</code> can add a constant
+          byte offset to the address; for example,{' '}
+          <code>i32.load offset=4</code> reads four bytes after the supplied
+          address. Misaligned accesses are allowed, but using the natural
+          alignment can be more efficient.
+        </p>
+        <h4>Load and store instructions</h4>
+        <p>
+          The instruction determines the number and interpretation of bytes. The
+          narrow integer loads extend their result to the instruction's full
+          type;
+          <code>_s</code> sign-extends and <code>_u</code> zero-extends. Narrow
+          stores keep only the low bits that fit. For example,{' '}
+          <code>i32.load8_u</code> reads a single unsigned 8-bit byte from
+          linear memory and zero-extends it to 32 bits.
+        </p>
+        <div className="wat-doc-table-wrap">
+          <table className="wat-doc-table">
+            <thead>
+              <tr>
+                <th>Instructions</th>
+                <th>Bytes</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <code>i32.load</code>, <code>i32.store</code>
+                </td>
+                <td>4</td>
+                <td>
+                  Read or write an <code>i32</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>i32.load8_s</code>, <code>i32.load8_u</code>,{' '}
+                  <code>i32.store8</code>
+                </td>
+                <td>1</td>
+                <td>
+                  Load a signed or unsigned byte, or store the low 8 bits.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>i32.load16_s</code>, <code>i32.load16_u</code>,{' '}
+                  <code>i32.store16</code>
+                </td>
+                <td>2</td>
+                <td>
+                  Load a signed or unsigned 16-bit value, or store the low 16
+                  bits.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>i64.load</code>, <code>i64.store</code>
+                </td>
+                <td>8</td>
+                <td>
+                  Read or write an <code>i64</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>i64.load8_s/u</code>, <code>i64.load16_s/u</code>,{' '}
+                  <code>i64.load32_s/u</code>
+                </td>
+                <td>1 / 2 / 4</td>
+                <td>
+                  Load narrow signed or unsigned values and extend them to{' '}
+                  <code>i64</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>i64.store8</code>, <code>i64.store16</code>,{' '}
+                  <code>i64.store32</code>
+                </td>
+                <td>1 / 2 / 4</td>
+                <td>
+                  Store the low 8, 16, or 32 bits of an <code>i64</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>f32.load</code>, <code>f32.store</code>
+                </td>
+                <td>4</td>
+                <td>
+                  Read or write an <code>f32</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>f64.load</code>, <code>f64.store</code>
+                </td>
+                <td>8</td>
+                <td>
+                  Read or write an <code>f64</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Every access must fit completely inside memory. An out-of-bounds load
+          or store traps (stops the current WebAssembly call with an error).
+          WebAssembly stores and loads use little-endian byte order. (least to
+          most significant bit)
+        </p>
+        <h4>Bulk memory operations</h4>
+        <p>
+          Bulk instructions copy or initialize ranges instead of processing each
+          byte in a loop. Their addresses and lengths are byte counts:
+        </p>
+        {code(`(module
+  (import "env" "memory" (memory 1))
+
+  ;; A passive segment can be copied into memory when needed.
+  (data $message "Hello")
+
+  (func (export "copyMessage") (param $destination i32)
+    local.get $destination
     i32.const 0
-    i32.load)
+    i32.const 5
+    memory.init $message
+    data.drop $message)
+
+  (func (export "clearBytes") (param $start i32) (param $count i32)
+    local.get $start
+    i32.const 0
+    local.get $count
+    memory.fill)
+
+  (func (export "moveBytes") (param $destination i32) (param $source i32) (param $count i32)
+    local.get $destination
+    local.get $source
+    local.get $count
+    memory.copy)
 )`)}
         <p>
-          CloverCode provides a shared <code>memory</code> object to WAT
-          projects. JavaScript can inspect the module's exported memory, for
-          example
-          <code> wasm.main.memory.buffer</code>, or use{' '}
-          <code>new DataView(...)</code>.
+          <code>memory.init</code> takes destination, source offset in the data
+          segment, then length. <code>data.drop</code> discards the passive
+          segment "Hello" after it is no longer needed. Not discarding is a
+          common source of memory leaks. <code>memory.fill</code> takes
+          destination, the low byte of the fill value, and length;{' '}
+          <code>memory.copy</code> takes destination, source, and length. These
+          operations trap if a requested range is out of bounds.
+        </p>
+        <h4>Size and growth</h4>
+        {code(`(func (export "pageCount") (result i32)
+  memory.size)
+
+(func (export "growByOnePage") (result i32)
+  i32.const 1
+  memory.grow)`)}
+        <p>
+          <code>memory.size</code> pushes the current page count.{' '}
+          <code>memory.grow</code>
+          consumes a page count and returns the previous size, or{' '}
+          <code>-1</code>
+          if growth fails or exceeds the memory limit. After growth, JavaScript
+          views of <code>memory.buffer</code> may need to be recreated.
+        </p>
+        <h4>Using memory from JavaScript</h4>
+        <p>
+          The entry file receives the shared <code>WebAssembly.Memory</code> as{' '}
+          <code>memory</code>. WAT modules that use it import{' '}
+          <code>("env", "memory")</code>. Exporting that imported memory makes
+          it available as <code>wasm.main.memory</code> too. Use byte offsets
+          when reading the buffer directly:
+        </p>
+        {code(
+          `const view = new DataView(memory.buffer);
+view.setInt32(0, 42, true); // true selects little-endian
+console.log(wasm.main.loadI32(0)); // 42
+
+const bytes = new Uint8Array(memory.buffer);
+bytes[4] = 255;`,
+          'javascript',
+        )}
+        <p className="docs-note">
+          Refresh a <code>DataView</code> or typed array after memory grows.
+          JavaScript represents WebAssembly <code>i64</code> values as
+          <code> BigInt</code>, not ordinary numbers.
+        </p>
+      </section>
+
+      <section id="wat-tables" className="docs-category wat-doc-section">
+        <h3>Tables and indirect calls</h3>
+        <p>
+          A table is an indexed array of references, most commonly
+          <code> funcref</code> function references. Tables let a module select
+          a function at runtime. A table is separate from linear memory: its
+          entries are references, not bytes or numeric addresses.
+        </p>
+        {code(`(module
+  (type $binary (func (param i32 i32) (result i32)))
+  (table $operations (export "operations") 2 funcref)
+
+  (func $add (param $a i32) (param $b i32) (result i32)
+    local.get $a
+    local.get $b
+    i32.add)
+  (func $multiply (param $a i32) (param $b i32) (result i32)
+    local.get $a
+    local.get $b
+    i32.mul)
+
+  ;; Initialize table slots 0 and 1 with these functions.
+  (elem (i32.const 0) $add $multiply)
+
+  (func (export "apply") (param $slot i32) (param $a i32) (param $b i32) (result i32)
+    local.get $a
+    local.get $b
+    local.get $slot
+    call_indirect (type $binary))
+)`)}
+        <p>
+          The active <code>elem</code> segment initializes table slots when the
+          module is instantiated. <code>call_indirect</code> consumes its
+          function arguments and then the table index (the index is on top of
+          the stack); its declared <code>type</code> must match the selected
+          function's signature. For this example,{' '}
+          <code>wasm.main.apply(0, 6, 7)</code> returns <code>13</code> and slot{' '}
+          <code>1</code> returns <code>42</code>. An out-of-range index, empty
+          slot, or mismatched function signature traps.
+        </p>
+        <h4>Table instructions</h4>
+        <div className="wat-doc-table-wrap">
+          <table className="wat-doc-table">
+            <thead>
+              <tr>
+                <th>Instruction</th>
+                <th>Stack inputs</th>
+                <th>Result / effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <code>table.get</code>
+                </td>
+                <td>index</td>
+                <td>Push the reference at that slot.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.set</code>
+                </td>
+                <td>index, reference</td>
+                <td>Replace the slot's reference.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.size</code>
+                </td>
+                <td>—</td>
+                <td>Push the current number of slots.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.grow</code>
+                </td>
+                <td>reference, count</td>
+                <td>
+                  Append slots filled with the reference; push the previous
+                  size, or <code>-1</code> on failure.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.fill</code>
+                </td>
+                <td>start, reference, count</td>
+                <td>Fill a range of slots with the reference.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.copy</code>
+                </td>
+                <td>destination, source, count</td>
+                <td>Copy a range of slots between tables.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>table.init</code>
+                </td>
+                <td>destination, element offset, count</td>
+                <td>
+                  Copy references from a passive element segment into the table.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>elem.drop</code>
+                </td>
+                <td>—</td>
+                <td>Discard a passive element segment after initialization.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>call_indirect</code>
+                </td>
+                <td>arguments, table index</td>
+                <td>Call the referenced function after checking its type.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          For example, <code>table.get</code> takes an index and pushes the
+          reference; <code>table.set</code> takes the index first and the new
+          reference second. <code>ref.func $add</code> pushes a reference to a
+          function declared in the module, and <code>ref.null func</code> pushes
+          an empty function reference; <code>ref.is_null</code> tests a
+          reference. An active element segment initializes a table during
+          instantiation; a passive segment is initialized later using{' '}
+          <code>table.init</code>
+          and can then be discarded with <code>elem.drop</code>. Table accesses
+          and range operations trap when an index or range is outside the table.
+        </p>
+        <p>Export a table to inspect or update it from JavaScript:</p>
+        {code(
+          `const table = wasm.main.operations;
+console.log(table.length); // current number of entries
+const selected = table.get(0);
+table.set(1, selected);
+const oldLength = table.grow(1, selected);`,
+          'javascript',
+        )}
+        <p className="docs-note">
+          A JavaScript <code>WebAssembly.Table</code> exposes{' '}
+          <code>length</code>,<code> get(index)</code>,{' '}
+          <code>set(index, reference)</code>, and
+          <code>grow(count, reference)</code>. Calls through a WAT table still
+          require the selected function to have the signature declared by
+          <code> call_indirect</code>.
         </p>
       </section>
 

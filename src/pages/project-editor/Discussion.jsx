@@ -18,6 +18,11 @@ import {
 } from '../../lib/comment-actions';
 import { saveCommentVote } from '../../lib/comment-votes';
 import { loadProjectComments } from '../../lib/community-comments';
+import {
+  recordPost,
+  removeThread,
+  syncThreads,
+} from '../../lib/communityIndex';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 /**
@@ -177,6 +182,7 @@ export default function Discussion({
     loadProjectComments(project.id, discussionTab, session)
       .then((comments) => {
         if (!active) return;
+        if (session) syncThreads(supabase, project, comments, session.user.id);
         setDiscussionData({
           key: `${project.id}:${discussionTab}`,
           hasLoaded: true,
@@ -200,6 +206,7 @@ export default function Discussion({
   }, [
     project?.is_published,
     project?.id,
+    project,
     discussionTab,
     discussionRefresh,
     session,
@@ -299,7 +306,7 @@ export default function Discussion({
         );
         return;
       }
-      await createComment({
+      const created = await createComment({
         projectId: project.id,
         parent: isReply ? replyTo : null,
         category:
@@ -313,6 +320,13 @@ export default function Discussion({
         supabase,
         contentRequest,
       });
+      await recordPost(
+        supabase,
+        project,
+        isReply ? replyTo : null,
+        created,
+        session.user.id,
+      );
       setDiscussionRefresh((val) => val + 1);
       if (isReply) {
         setReplyText('');
@@ -372,6 +386,7 @@ export default function Discussion({
     setDiscussionActionError('');
     try {
       await removeComment(comment, session, supabase, contentRequest);
+      if (comment.source === 'v2') await removeThread(supabase, comment.id);
       setDiscussionRefresh((version) => version + 1);
     } catch (deleteError) {
       setDiscussionActionError(
