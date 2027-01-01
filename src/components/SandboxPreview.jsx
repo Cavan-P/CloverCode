@@ -282,9 +282,6 @@ window.addEventListener('message', async event => {
     const context = thumbnail.getContext('2d');
     if (!context) throw new Error('Could not create a thumbnail image.');
 
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, thumbnail.width, thumbnail.height);
-
     const drawContained = source => {
       const scale = Math.min(thumbnail.width / source.width, thumbnail.height / source.height);
       const drawWidth = source.width * scale;

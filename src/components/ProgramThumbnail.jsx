@@ -2,7 +2,7 @@ import { useState } from 'react';
 import '../styles/program-thumbnail.css';
 
 /** Keep the artwork intact, with a blurred copy filling the surrounding space. */
-export default function ProgramThumbnail({ src }) {
+export default function ProgramThumbnail({ src, trim = false }) {
   const [image, setImage] = useState(null);
   const [uncors, setUncors] = useState(null);
   const crop = image && image.src === src ? image.crop : null;
@@ -61,7 +61,7 @@ export default function ProgramThumbnail({ src }) {
       const bottom = edge(h, w, (n, x) => [x, h - n - 1]);
       const left = edge(w, h, (n, y) => [n, y]);
       const right = edge(w, h, (n, y) => [w - n - 1, y]);
-      if (top || bottom || left || right)
+      if (trim && (top || bottom || left || right))
         bounds = {
           ratio:
             (img.naturalWidth * (w - left - right)) /
@@ -81,17 +81,6 @@ export default function ProgramThumbnail({ src }) {
   if (!src) return <span className="program-thumbnail" aria-hidden="true" />;
   return (
     <span className="program-thumbnail" aria-hidden="true">
-      <img
-        className="program-thumbnail-backdrop"
-        src={imageSrc}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        crossOrigin={crossOrigin}
-        onError={() => {
-          if (uncors !== src) setUncors(src);
-        }}
-      />
       <span
         className="program-thumbnail-art"
         style={

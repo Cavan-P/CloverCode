@@ -1233,8 +1233,8 @@ SOFTWARE.
 		thumbnailCanvas.width = "600";
 		thumbnailCanvas.height = "600";
 		if (window.__globalCanvas) {
-	    		context.drawImage(window.__globalCanvas, 0, 0, window.__globalCanvas.width, window.__globalCanvas.height, 0, 0, 600, 600);
-	    		console.log("Saving canvas data from ", window.__globalCanvas);
+			context.drawImage(window.__globalCanvas, 0, 0, window.__globalCanvas.width, window.__globalCanvas.height, 0, 0, 600, 600);
+			console.log("Saving canvas data from ", window.__globalCanvas);
 		} else {
 		    console.warn("Missing canvas for the KA Project Exporter to save the thumbnail to. Saving blank screen instead.")
 		}

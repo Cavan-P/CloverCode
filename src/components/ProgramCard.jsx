@@ -46,7 +46,10 @@ export default function ProgramCard({
         to={`/project/${project.id}`}
         aria-label={project.title}
       >
-        <ProgramThumbnail src={project.thumbnail} />
+        <ProgramThumbnail
+          src={project.thumbnail}
+          trim={project.canvas_width !== project.canvas_height}
+        />
         {project.tags && (
           <span className="project-card-tag" title={project.tags}>
             {project.tags}

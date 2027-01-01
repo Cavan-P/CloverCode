@@ -108,18 +108,14 @@ const PythonOutput = forwardRef(function PythonOutput(
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 400;
     const context = canvas.getContext('2d');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, 400, 400);
     const scale = 400 / Math.max(figure.naturalWidth, figure.naturalHeight);
     const width = figure.naturalWidth * scale;
     const height = figure.naturalHeight * scale;
-    context.drawImage(
-      figure,
-      (400 - width) / 2,
-      (400 - height) / 2,
-      width,
-      height,
-    );
+    const x = (400 - width) / 2;
+    const y = (400 - height) / 2;
+    context.fillStyle = '#fff';
+    context.fillRect(x, y, width, height);
+    context.drawImage(figure, x, y, width, height);
     return canvas.toDataURL('image/png');
   }
 

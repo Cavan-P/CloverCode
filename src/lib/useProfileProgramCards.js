@@ -31,7 +31,9 @@ export default function useProfileProgramCards(index, active = true) {
     async function load() {
       const { data, error } = await supabase
         .from('projects')
-        .select('id,title,tags,thumbnail:code->>thumbnail')
+        .select(
+          'id,title,tags,canvas_width,canvas_height,thumbnail:code->>thumbnail',
+        )
         .in('id', missing.split(','))
         .abortSignal(controller.signal);
       if (error) throw new Error(error.message);
