@@ -246,6 +246,7 @@ void main() {
   function loadAssetTexture(channel, url) {
     return new Promise((resolve, reject) => {
       const image = new Image();
+      image.crossOrigin = 'anonymous';
       image.onload = () => {
         const texture = gl.createTexture();
         if (!texture) {
