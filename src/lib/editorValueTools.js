@@ -130,6 +130,23 @@ export function valueToolTarget(state) {
     }
   }
 
+  //Quoted JS hex colors
+  if (node.name === 'String') {
+    const text = state.sliceDoc(node.from + 1, node.to - 1);
+
+    if (/^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(text)) {
+      const hex = text.length === 4 ? text.replace(/[\da-f]/gi, '$&$&') : text;
+
+      return {
+        kind: 'color',
+        format: 'hex',
+        from: node.from + 1,
+        to: node.from + 1 + Math.min(text.length, 7),
+        rgb: hexRgb(hex.slice(0, 7)),
+      };
+    }
+  }
+
   //CSS hex colors
   const cssColor = [node, right].find((item) => item.name === 'ColorLiteral');
   if (cssColor) {
