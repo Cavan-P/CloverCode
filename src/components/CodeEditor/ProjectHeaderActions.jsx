@@ -80,7 +80,7 @@ export default function ProjectHeaderActions({
             disabled={promoting}
             onClick={() => void promoteProgram()}
           >
-            {promoting ? 'Promoting...' : 'Promote'}
+            {promoting ? 'Officializing...' : 'Make official'}
           </button>
         )}
         <button

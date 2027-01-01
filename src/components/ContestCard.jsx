@@ -21,6 +21,9 @@ export default function ContestCard({ contest, onSubmitEntry, canSubmit }) {
       <div className="project-card-details">
         <div className="project-card-title-row">
           <h2>{contest.projects.title}</h2>
+          <span className="contest-entry-status">
+            {contest.official ? 'Official' : 'Community'}
+          </span>
         </div>
         <p>{contest.description}</p>
         <div className="project-card-author-row">

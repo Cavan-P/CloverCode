@@ -21,7 +21,7 @@ export default function Contests() {
     supabase
       .from('contests')
       .select(
-        'id,rules,status,description,project_id,start_date,end_date,created_at,projects(id,title,thumbnail:code->>thumbnail)',
+        'id,rules,status,description,official,project_id,start_date,end_date,created_at,projects(id,title,thumbnail:code->>thumbnail)',
       )
       .order('created_at', { ascending: false })
       .then(({ data, error: loadError }) => {
@@ -130,6 +130,11 @@ export default function Contests() {
             </Link>
           )}
         </div>
+        {session && (
+          <p className="state-message contest-message">
+            You can have at most two active community contests at once.
+          </p>
+        )}
 
         <div
           className="home-page-main-tabs"
@@ -173,16 +178,39 @@ export default function Contests() {
           <p className="state-message">No {contestTab} contests.</p>
         )}
 
-        <div className="project-grid" aria-label="Contests">
-          {visibleContests.map((contest) => (
-            <ContestCard
-              key={contest.id}
-              contest={contest}
-              onSubmitEntry={setEntryContest}
-              canSubmit={getContestPhase(contest) === 'active'}
-            />
-          ))}
-        </div>
+        {visibleContests.length > 0 && (
+          <>
+            {[
+              ['official', 'Official contests'],
+              ['community', 'Community contests'],
+            ].map(([type, title]) => {
+              const contestsOfType = visibleContests.filter((contest) =>
+                type === 'official' ? contest.official : !contest.official,
+              );
+              if (contestsOfType.length === 0) return null;
+              return (
+                <section key={type} aria-labelledby={`contest-${type}-heading`}>
+                  <div className="section-heading">
+                    <div className="program-results-heading">
+                      <h2 id={`contest-${type}-heading`}>{title}</h2>
+                      <span>{contestsOfType.length}</span>
+                    </div>
+                  </div>
+                  <div className="project-grid" aria-label={title}>
+                    {contestsOfType.map((contest) => (
+                      <ContestCard
+                        key={contest.id}
+                        contest={contest}
+                        onSubmitEntry={setEntryContest}
+                        canSubmit={getContestPhase(contest) === 'active'}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </>
+        )}
 
         {entryContest && (
           <ContestEntryModal

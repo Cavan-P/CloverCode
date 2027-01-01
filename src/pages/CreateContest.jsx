@@ -82,7 +82,7 @@ export default function CreateContest() {
     setSubmitting(true);
     const { data: existingContests, error: countError } = await supabase
       .from('contests')
-      .select('project_id,end_date,official')
+      .select('project_id,start_date,end_date,official')
       .eq('official', false);
     if (countError) {
       setSubmitting(false);
@@ -91,17 +91,17 @@ export default function CreateContest() {
     }
 
     const ownedProjectIds = new Set(projects.map((project) => project.id));
-    const activeOrUpcomingCount = (existingContests ?? []).filter(
+    const activeCount = (existingContests ?? []).filter(
       (contest) =>
         ownedProjectIds.has(contest.project_id) &&
+        (!contest.start_date ||
+          new Date(contest.start_date).getTime() <= Date.now()) &&
         (!contest.end_date ||
           new Date(contest.end_date).getTime() >= Date.now()),
     ).length;
-    if (activeOrUpcomingCount >= 2) {
+    if (activeCount >= 2) {
       setSubmitting(false);
-      setError(
-        'You can have at most two active or upcoming community contests.',
-      );
+      setError('You can have at most two active community contests.');
       return;
     }
 
