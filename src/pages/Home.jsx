@@ -391,10 +391,6 @@ export default function Home() {
                   }}
                 >
                   <option value="all">All tags</option>
-                  <option value="contest (unofficial)">
-                    Contest (Unofficial)
-                  </option>
-                  <option value="contest (official)">Contest (Official)</option>
                   <option value="game">Game</option>
                   <option value="animation">Animation</option>
                   <option value="graphic">Graphic</option>
