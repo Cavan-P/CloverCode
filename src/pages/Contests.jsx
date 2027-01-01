@@ -130,12 +130,6 @@ export default function Contests() {
             </Link>
           )}
         </div>
-        {session && (
-          <p className="state-message contest-message">
-            You can have at most two active or upcoming community contests at
-            once.
-          </p>
-        )}
 
         <div
           className="home-page-main-tabs"

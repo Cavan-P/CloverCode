@@ -280,6 +280,7 @@ export default function SettingsModal({
                   {settingDeleting ? 'Deleting…' : 'Delete project'}
                 </button>
               )}
+
               <button
                 className="button-secondary"
                 type="button"

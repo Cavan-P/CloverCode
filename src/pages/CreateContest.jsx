@@ -30,22 +30,35 @@ export default function CreateContest() {
       };
     }
 
-    supabase
-      .from('projects')
-      .select('id,title,thumbnail:code->>thumbnail')
-      .eq('author_id', session.user.id)
-      .eq('is_published', true)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: queryError }) => {
-        if (!active) return;
-        setLoadingProjects(false);
-        if (queryError) {
-          setProjectsError(queryError.message);
-          setProjects([]);
-          return;
-        }
-        setProjects(data ?? []);
-      });
+    Promise.all([
+      supabase
+        .from('projects')
+        .select('id,title,thumbnail:code->>thumbnail')
+        .eq('author_id', session.user.id)
+        .eq('is_published', true)
+        .order('created_at', { ascending: false }),
+      supabase.from('contests').select('project_id'),
+    ]).then(([projectsResult, contestsResult]) => {
+      if (!active) return;
+      setLoadingProjects(false);
+      if (projectsResult.error || contestsResult.error) {
+        setProjectsError(
+          projectsResult.error?.message ??
+            contestsResult.error?.message ??
+            'Could not load projects.',
+        );
+        setProjects([]);
+        return;
+      }
+      const usedProjectIds = new Set(
+        (contestsResult.data ?? []).map((contest) => contest.project_id),
+      );
+      setProjects(
+        (projectsResult.data ?? []).filter(
+          (project) => !usedProjectIds.has(project.id),
+        ),
+      );
+    });
 
     return () => {
       active = false;
