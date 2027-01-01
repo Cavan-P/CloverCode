@@ -222,6 +222,29 @@
   white-space: pre-wrap;
 }
 
+.contest-program-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary), transparent 55%);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary), var(--surface) 92%);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.contest-program-dates strong {
+  color: var(--primary);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.contest-program-dates span {
+  font-weight: 700;
+}
+
 .contest-remove-entry {
   width: 100%;
   margin-top: 10px;

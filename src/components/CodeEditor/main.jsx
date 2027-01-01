@@ -209,6 +209,8 @@ export default function CodeEditor({
   documentation,
   onDocumentationSectionChange,
   contestRules,
+  contestStartDate,
+  contestEndDate,
 }) {
   const { session } = useAuth();
   const navigate = useNavigate();
@@ -900,6 +902,8 @@ export default function CodeEditor({
         documentation={documentation}
         setProjectActionError={setProjectActionError}
         contestRules={contestRules}
+        contestStartDate={contestStartDate}
+        contestEndDate={contestEndDate}
       />
       <Workspace
         type={projectType}
