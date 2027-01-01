@@ -18,27 +18,6 @@ export default function CreateContest() {
   const [error, setError] = useState('');
   const [rules, setRules] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [moderatorLoading, setModeratorLoading] = useState(true);
-  const [isModerator, setIsModerator] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    if (!session?.user.id) {
-      setModeratorLoading(false);
-      setIsModerator(false);
-      return () => {
-        active = false;
-      };
-    }
-    supabase.rpc('is_project_moderator').then(({ data, error }) => {
-      if (!active) return;
-      setModeratorLoading(false);
-      setIsModerator(!error && data === true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [session?.user.id]);
 
   useEffect(() => {
     let active = true;
@@ -76,10 +55,6 @@ export default function CreateContest() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting) return;
-    if (!isModerator) {
-      setError('Only moderators can create contests.');
-      return;
-    }
     const cleanDescription = description.trim();
     const cleanRules = rules.trim();
     const selectedProject = projects.find(
@@ -105,6 +80,31 @@ export default function CreateContest() {
 
     setError('');
     setSubmitting(true);
+    const { data: existingContests, error: countError } = await supabase
+      .from('contests')
+      .select('project_id,end_date,official')
+      .eq('official', false);
+    if (countError) {
+      setSubmitting(false);
+      setError(countError.message);
+      return;
+    }
+
+    const ownedProjectIds = new Set(projects.map((project) => project.id));
+    const activeOrUpcomingCount = (existingContests ?? []).filter(
+      (contest) =>
+        ownedProjectIds.has(contest.project_id) &&
+        (!contest.end_date ||
+          new Date(contest.end_date).getTime() >= Date.now()),
+    ).length;
+    if (activeOrUpcomingCount >= 2) {
+      setSubmitting(false);
+      setError(
+        'You can have at most two active or upcoming community contests.',
+      );
+      return;
+    }
+
     const { error: insertError } = await supabase.from('contests').insert({
       id: crypto.randomUUID(),
       description: cleanDescription,
@@ -121,6 +121,14 @@ export default function CreateContest() {
       setError(insertError.message);
       return;
     }
+
+    await supabase
+      .from('projects')
+      .update({
+        tags: 'contest (unofficial)',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', selectedProject.id);
     navigate('/contests');
   }
 
@@ -139,11 +147,9 @@ export default function CreateContest() {
             <h1>Create contest</h1>
           </div>
 
-          {!isModerator ?? (
-            <p className="state-message state-error" role="alert">
-              Only moderators can create contests.
-            </p>
-          )}
+          <p className="state-message contest-message">
+            You can have at most two active or upcoming community contests.
+          </p>
           <form
             className="program-search-panel contest-create-form"
             onSubmit={handleSubmit}

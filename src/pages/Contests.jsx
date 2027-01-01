@@ -14,7 +14,6 @@ export default function Contests() {
   const [submittedEntries, setSubmittedEntries] = useState([]);
   const [entryRevision, setEntryRevision] = useState(0);
   const [contestTab, setContestTab] = useState('active');
-  const [isModerator, setIsModerator] = useState(false);
 
   // Fetch the contests
   useEffect(() => {
@@ -40,23 +39,6 @@ export default function Contests() {
       active = false;
     };
   }, []);
-
-  // Determine if moderator
-  useEffect(() => {
-    let active = true;
-    if (!session?.user.id) {
-      setIsModerator(false);
-      return () => {
-        active = false;
-      };
-    }
-    supabase.rpc('is_project_moderator').then(({ data, error }) => {
-      if (active) setIsModerator(!error && data === true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [session?.user.id]);
 
   useEffect(() => {
     if (!session?.user.id) {
@@ -142,7 +124,7 @@ export default function Contests() {
               {visibleContests.length === 1 ? 'contest' : 'contests'}
             </span>
           </div>
-          {isModerator && (
+          {session && (
             <Link className="button-primary" to="/contests/new">
               Create contest
             </Link>

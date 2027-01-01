@@ -95,24 +95,21 @@ export default function Settings({
     setSettingContestRules('');
     setSettingContestStartDate('');
     setSettingContestEndDate('');
-    if (project.tags === 'contest (official)') {
-      const { data: contest } = await supabase
-        .from('contests')
-        .select('id,description,rules,start_date,end_date,official,project_id')
-        .eq('project_id', project.id)
-        .eq('official', true)
-        .maybeSingle();
-      if (contest) {
-        setSettingContest(contest);
-        setSettingContestDescription(contest.description ?? '');
-        setSettingContestRules(contest.rules ?? '');
-        setSettingContestStartDate(
-          contest.start_date ? contest.start_date.slice(0, 10) : '',
-        );
-        setSettingContestEndDate(
-          contest.end_date ? contest.end_date.slice(0, 10) : '',
-        );
-      }
+    const { data: contest } = await supabase
+      .from('contests')
+      .select('id,description,rules,start_date,end_date,official,project_id')
+      .eq('project_id', project.id)
+      .maybeSingle();
+    if (contest) {
+      setSettingContest(contest);
+      setSettingContestDescription(contest.description ?? '');
+      setSettingContestRules(contest.rules ?? '');
+      setSettingContestStartDate(
+        contest.start_date ? contest.start_date.slice(0, 10) : '',
+      );
+      setSettingContestEndDate(
+        contest.end_date ? contest.end_date.slice(0, 10) : '',
+      );
     }
     setSettingError('');
     setSettingOpen(true);

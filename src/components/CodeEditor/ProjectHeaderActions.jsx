@@ -14,13 +14,13 @@ export default function ProjectHeaderActions({
   const [promoting, setPromoting] = useState(false);
   const [promoteError, setPromoteError] = useState('');
   const { session } = useAuth();
-  const hasUnofficialContestTag =
-    project?.tags === 'contest' || project?.tags === 'contest (unofficial)';
+  const [communityContest, setCommunityContest] = useState(null);
 
   useEffect(() => {
     let active = true;
     if (!session?.user.id) {
       setIsModerator(false);
+      setCommunityContest(null);
       return () => {
         active = false;
       };
@@ -33,34 +33,35 @@ export default function ProjectHeaderActions({
     };
   }, [session?.user.id]);
 
+  useEffect(() => {
+    let active = true;
+    if (!project?.id) return () => {};
+
+    supabase
+      .from('contests')
+      .select('id,official')
+      .eq('project_id', project.id)
+      .eq('official', false)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error) setCommunityContest(data);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [project?.id]);
+
   async function promoteProgram() {
-    if (promoting) return;
+    if (promoting || !communityContest?.id) return;
     setPromoting(true);
     setPromoteError('');
 
-    const { error: tagError } = await supabase
-      .from('projects')
-      .update({
-        tags: 'contest (official)',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', project.id);
-    if (tagError) {
-      setPromoting(false);
-      setPromoteError(tagError.message);
-      return;
-    }
-
-    const { error: contestError } = await supabase.from('contests').insert({
-      id: crypto.randomUUID(),
-      description: project.title,
-      rules: null,
-      project_id: project.id,
-      start_date: null,
-      end_date: null,
-      status: 'Open',
-      official: true,
-    });
+    const { error: contestError } = await supabase
+      .from('contests')
+      .update({ official: true })
+      .eq('id', communityContest.id)
+      .eq('official', false);
     setPromoting(false);
     if (contestError) {
       setPromoteError(contestError.message);
@@ -72,7 +73,7 @@ export default function ProjectHeaderActions({
   return (
     <>
       <div className="project-heading-actions" aria-label="Program actions">
-        {isModerator && hasUnofficialContestTag && (
+        {isModerator && communityContest && (
           <button
             type="button"
             className="button-secondary"
