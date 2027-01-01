@@ -809,12 +809,6 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   async function save(spinoff = false) {
-    if (isPythonMode) {
-      setSaveProjectError(
-        'Saving Python programs is coming in the next update.',
-      );
-      return;
-    }
     if (!session?.user?.id) {
       setSaveSignInOpen(true);
       return;
@@ -830,6 +824,7 @@ export default function CodeEditor({
 
         previewRef,
         cppRef,
+        pythonRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,

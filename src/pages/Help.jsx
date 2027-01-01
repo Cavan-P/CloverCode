@@ -15,6 +15,7 @@ const LANGUAGES = {
   web: 'HTML / CSS / JS',
   js: 'JavaScript',
   cpp: 'C++',
+  python: 'Python',
   wat: 'WebAssembly',
   shader: 'Shaders',
 };

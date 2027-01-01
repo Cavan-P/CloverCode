@@ -42,22 +42,24 @@ export default async function saveProgram(data) {
   const setEditorTitle = data.setEditorTitle;
   //Bearkirb look later, surely a better way to do this.
   const projectType =
-    project.code?.kind === 'cpp'
-      ? 'cpp'
-      : project.code?.kind === 'wat'
-        ? 'wat'
-        : (project.type ??
-          (project.code?.kind === 'shader'
-            ? 'shader'
-            : project.code?.format === 'multifile'
-              ? 'html'
-              : project.code?.format === 'pjs' ||
-                  (project.code?.format === 'single' &&
-                    typeof project.code.source === 'string' &&
-                    (/processing\.js/.test(project.code.source) ||
-                      /runPJS\(Program\)/.test(project.code.source)))
-                ? 'js'
-                : 'html'));
+    project.code?.kind === 'python'
+      ? 'python'
+      : project.code?.kind === 'cpp'
+        ? 'cpp'
+        : project.code?.kind === 'wat'
+          ? 'wat'
+          : (project.type ??
+            (project.code?.kind === 'shader'
+              ? 'shader'
+              : project.code?.format === 'multifile'
+                ? 'html'
+                : project.code?.format === 'pjs' ||
+                    (project.code?.format === 'single' &&
+                      typeof project.code.source === 'string' &&
+                      (/processing\.js/.test(project.code.source) ||
+                        /runPJS\(Program\)/.test(project.code.source)))
+                  ? 'js'
+                  : 'html'));
 
   const canvasWidth = getCanvasDimension(
     project.canvas_width ?? project.code?.canvasWidth,
@@ -105,11 +107,15 @@ export default async function saveProgram(data) {
     }
 
     // A C++ program that hasn't drawn anything shows its code instead.
+    // Without a figure, a Python program shows its code, as C++ does.
     const capturedThumbnail =
-      projectType === 'cpp'
-        ? data.cppRef?.current?.captureThumbnail() ||
+      projectType === 'python'
+        ? data.pythonRef?.current?.captureThumbnail() ||
           cppThumbnail(editedFiles, entryFile)
-        : await previewRef.current?.captureThumbnail();
+        : projectType === 'cpp'
+          ? data.cppRef?.current?.captureThumbnail() ||
+            cppThumbnail(editedFiles, entryFile)
+          : await previewRef.current?.captureThumbnail();
     if (!capturedThumbnail)
       throw new Error('Could not capture the program preview.');
     const thumbnail = await uploadThumbnail('thumbnails', capturedThumbnail);
@@ -128,7 +134,7 @@ export default async function saveProgram(data) {
         : Array.isArray(editedFiles) && editedFiles.length > 0
           ? {
               format: 'multifile',
-              ...(['shader', 'wat', 'cpp'].includes(projectType)
+              ...(['shader', 'wat', 'cpp', 'python'].includes(projectType)
                 ? { kind: projectType }
                 : {}),
               ...(projectType === 'shader'

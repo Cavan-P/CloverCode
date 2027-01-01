@@ -575,6 +575,16 @@ function Nav() {
                 <strong>C++</strong>
                 <span>Console programs, compiled in your browser</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/python');
+                }}
+              >
+                <strong>Python</strong>
+                <span>NumPy, Matplotlib and more, run in your browser</span>
+              </button>
             </div>
           </section>
         </div>
