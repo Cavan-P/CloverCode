@@ -85,6 +85,29 @@ const editorFoldGutter = foldGutter({
   },
 });
 
+const FILE_LANGUAGE_BY_EXTENSION = {
+  html: htmlLang,
+  htm: htmlLang,
+  svg: htmlLang,
+  xml: htmlLang,
+  css: cssLang,
+  js: javascript,
+  mjs: javascript,
+  cjs: javascript,
+  json: javascript,
+  glsl: glslLang,
+  vglsl: glslLang,
+  fglsl: glslLang,
+  vert: glslLang,
+  frag: glslLang,
+  cpp: cpp,
+  cc: cpp,
+  cxx: cpp,
+  h: cpp,
+  hpp: cpp,
+  wat: () => watLanguage,
+};
+
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
 // fall back to plain text instead of being mis-highlighted.
 /**
@@ -97,39 +120,9 @@ const editorFoldGutter = foldGutter({
  */
 function getExtensionsForFile(fileName, isJsMode) {
   if (isJsMode) return [javascript()];
-  switch (getFileExtension(fileName)) {
-    case 'html':
-    case 'htm':
-    case 'svg':
-    case 'xml':
-      return [htmlLang()];
-    case 'css':
-      return [cssLang()];
-    case 'js':
-    case 'mjs':
-    case 'cjs':
-    case 'json':
-      return [javascript()];
-    case 'glsl':
-    case 'vglsl':
-    case 'fglsl':
-    case 'vert':
-    case 'frag':
-      return [glslLang()];
-    case 'wat':
-      return [watLanguage];
-    case 'cpp':
-    case 'cc':
-    case 'cxx':
-    case 'h':
-    case 'hpp':
-      return [cpp()];
-    default:
-      return [];
-  }
+  const createLanguage = FILE_LANGUAGE_BY_EXTENSION[getFileExtension(fileName)];
+  return createLanguage ? [createLanguage()] : [];
 }
-
-//Bearkirb note,  this needs refactor if more languages are to be added.
 /**
  * @param {Object} props `type` ('js', 'html', 'shader' or 'wat') and `data` from CodeEditor.
  * @function Workspace
