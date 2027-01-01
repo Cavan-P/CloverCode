@@ -30,6 +30,7 @@ export default function CreateContest() {
       };
     }
 
+    // Load the user's projects
     Promise.all([
       supabase
         .from('projects')
@@ -50,6 +51,8 @@ export default function CreateContest() {
         setProjects([]);
         return;
       }
+
+      // Filter projects that are already contests
       const usedProjectIds = new Set(
         (contestsResult.data ?? []).map((contest) => contest.project_id),
       );
@@ -74,12 +77,23 @@ export default function CreateContest() {
       (project) => project.id === selectedProjectId,
     );
 
+    // Validation
     if (!cleanDescription) {
       setError('Enter a contest description.');
       return;
     }
     if (!selectedProject) {
       setError('Select a project to use as the contest homepage.');
+      return;
+    }
+    const now = new Date();
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+    if (endDate && endDate < today) {
+      setError('The end date cannot be before today.');
       return;
     }
     if (startDate && endDate && endDate < startDate) {
@@ -135,13 +149,6 @@ export default function CreateContest() {
       return;
     }
 
-    await supabase
-      .from('projects')
-      .update({
-        tags: 'contest (unofficial)',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', selectedProject.id);
     navigate('/contests');
   }
 
