@@ -95,13 +95,13 @@ export default function CreateContest() {
       (contest) =>
         ownedProjectIds.has(contest.project_id) &&
         (!contest.start_date ||
-          new Date(contest.start_date).getTime() <= Date.now()) &&
-        (!contest.end_date ||
-          new Date(contest.end_date).getTime() >= Date.now()),
+          new Date(contest.start_date).getTime() <= Date.now()),
     ).length;
     if (activeCount >= 2) {
       setSubmitting(false);
-      setError('You can have at most two active community contests.');
+      setError(
+        'You can have at most two active or upcoming community contests.',
+      );
       return;
     }
 

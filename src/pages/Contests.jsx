@@ -21,7 +21,7 @@ export default function Contests() {
     supabase
       .from('contests')
       .select(
-        'id,rules,status,description,official,project_id,start_date,end_date,created_at,projects(id,title,thumbnail:code->>thumbnail)',
+        'id,rules,status,description,official,project_id,start_date,end_date,created_at,projects(id,title,author_id,thumbnail:code->>thumbnail,profiles(id,username),project_contributors(user_id,profiles(id,username)))',
       )
       .order('created_at', { ascending: false })
       .then(({ data, error: loadError }) => {
@@ -132,7 +132,8 @@ export default function Contests() {
         </div>
         {session && (
           <p className="state-message contest-message">
-            You can have at most two active community contests at once.
+            You can have at most two active or upcoming community contests at
+            once.
           </p>
         )}
 
@@ -189,14 +190,26 @@ export default function Contests() {
               );
               if (contestsOfType.length === 0) return null;
               return (
-                <section key={type} aria-labelledby={`contest-${type}-heading`}>
-                  <div className="section-heading">
+                <section
+                  className="contest-section"
+                  key={type}
+                  aria-labelledby={`contest-${type}-heading`}
+                >
+                  <div className="section-heading contest-section-heading">
                     <div className="program-results-heading">
-                      <h2 id={`contest-${type}-heading`}>{title}</h2>
+                      <h2
+                        className="contest-heading"
+                        id={`contest-${type}-heading`}
+                      >
+                        {title}
+                      </h2>
                       <span>{contestsOfType.length}</span>
                     </div>
                   </div>
-                  <div className="project-grid" aria-label={title}>
+                  <div
+                    className={`project-grid contest-grid ${type === 'official' ? 'official' : 'community'}-section`}
+                    aria-label={title}
+                  >
                     {contestsOfType.map((contest) => (
                       <ContestCard
                         key={contest.id}

@@ -51,6 +51,11 @@
   line-height: 1.5;
 }
 
+.contest-type {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
 .contest-pick-project {
   display: grid;
   gap: 12px;
@@ -125,6 +130,59 @@
   font-size: 13px;
 }
 
+.contest-card-details {
+  gap: 10px;
+}
+
+.contest-card-description {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.contest-card > a:first-child {
+  position: relative;
+  display: block;
+}
+
+.contest-card .project-card-tag {
+  top: auto;
+  right: 10px;
+  bottom: 10px;
+}
+
+.contest-card-meta {
+  display: grid;
+  gap: 5px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.contest-card-hosts::before {
+  content: 'Hosts: ';
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.contest-card-meta-label,
+.contest-card-meta > div:last-child {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.contest-card-meta > div:last-child span:last-child {
+  font-weight: 400;
+}
+
+.contest-card-actions {
+  margin-top: auto;
+  padding-top: 2px;
+}
+
 .contest-entry-backdrop {
   position: fixed;
   inset: 0;
@@ -171,6 +229,20 @@
   cursor: pointer;
 }
 
+.contest-section .section-heading {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  margin-top: 20px;
+  padding: 10px;
+}
+
+.official-section {
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary), var(--border) 65%);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary), var(--surface) 96%);
+}
+
 .contest-entry-close:hover {
   background: var(--surface-hover);
 }
@@ -189,6 +261,13 @@
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+}
+
+.contest-entry-status {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 15px;
 }
 
 .contest-entry-search input {
