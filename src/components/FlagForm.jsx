@@ -5,7 +5,8 @@
 import { useState } from 'react';
 import { contentRequest } from '../lib/content-api';
 import { useAuth } from '../lib/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 
 /**
  * Reports a target to moderators. Signed-out users are sent to log in.
@@ -36,8 +37,11 @@ const FlagForm = ({ target, targetType, setFlagFormIsOpen }) => {
   const { session } = useAuth();
 
   const navigate = useNavigate();
+  const location = useLocation();
   if (!session?.user.id) {
-    navigate('/login');
+    navigate('/login', {
+      state: { returnTo: authLocationToReturnTo(location) },
+    });
     return;
   }
 

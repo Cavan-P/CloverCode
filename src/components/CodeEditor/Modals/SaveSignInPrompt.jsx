@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { authLocationToReturnTo } from '../../../lib/authReturnTo';
 import { useAuth } from '../../../lib/AuthContext';
 
 /** Authenticate in another tab without navigating away from unsaved code. */
 export default function SaveSignInPrompt({ onClose }) {
   const { refreshSession } = useAuth();
+  const location = useLocation();
+  const returnTo = authLocationToReturnTo(location);
   const closeRef = useRef(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
@@ -71,6 +74,7 @@ export default function SaveSignInPrompt({ onClose }) {
           <Link
             className="button-primary"
             to="/login"
+            state={{ returnTo }}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -79,6 +83,7 @@ export default function SaveSignInPrompt({ onClose }) {
           <Link
             className="button-secondary"
             to="/register"
+            state={{ returnTo }}
             target="_blank"
             rel="noopener noreferrer"
           >

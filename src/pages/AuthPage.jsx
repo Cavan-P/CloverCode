@@ -6,6 +6,13 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { signIn, useAuth } from '../lib/AuthContext';
+import {
+  authRedirectUrl,
+  clearAuthReturnTo,
+  normalizeAuthReturnTo,
+  readAuthReturnTo,
+  saveAuthReturnTo,
+} from '../lib/authReturnTo';
 import PlayfulAvatar from '../components/Landing/PlayfulAvatar';
 
 const GITHUB_ICON = 'https://cdn.simpleicons.org/github/000000';
@@ -66,8 +73,7 @@ function AuthPanel({ signup, active, returnTo }) {
         ? supabase.auth.signUp({
             ...credentials,
             options: {
-              emailRedirectTo:
-                window.location.origin + import.meta.env.BASE_URL + 'app/',
+              emailRedirectTo: authRedirectUrl(returnTo),
             },
           })
         : supabase.auth.signInWithPassword(credentials),
@@ -121,7 +127,11 @@ function AuthPanel({ signup, active, returnTo }) {
           {passwordField}
         </>
         {!signup && (
-          <Link className="auth-forgot" to="/forgot-password">
+          <Link
+            className="auth-forgot"
+            to="/forgot-password"
+            state={{ returnTo }}
+          >
             Forgot password?
           </Link>
         )}
@@ -144,7 +154,7 @@ function AuthPanel({ signup, active, returnTo }) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void run(() => signIn('github'))}
+          onClick={() => void run(() => signIn('github', returnTo))}
         >
           <img className="github-icon" src={GITHUB_ICON} alt="" />
           <span>{action} with GitHub</span>
@@ -152,7 +162,7 @@ function AuthPanel({ signup, active, returnTo }) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void run(() => signIn('google'))}
+          onClick={() => void run(() => signIn('google', returnTo))}
         >
           <img src={GOOGLE_ICON} alt="" />
           <span>{action} with Google</span>
@@ -177,13 +187,16 @@ export default function AuthPage() {
   const { session } = useAuth();
   const location = useLocation();
   const signup = location.pathname === '/register';
-  const returnTo = /^\/new\/(html|js|pjs|shader)$/.test(
-    location.state?.returnTo ?? '',
-  )
-    ? location.state.returnTo
-    : '/browse';
+  const queryReturnTo = new URLSearchParams(location.search).get('returnTo');
+  const returnTo = normalizeAuthReturnTo(
+    location.state?.returnTo ?? queryReturnTo ?? readAuthReturnTo(),
+  );
+  saveAuthReturnTo(returnTo);
 
-  if (session) return <Navigate to={returnTo} replace />;
+  if (session) {
+    clearAuthReturnTo();
+    return <Navigate to={returnTo} replace />;
+  }
 
   return (
     <main className="auth-page">

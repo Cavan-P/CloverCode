@@ -14,7 +14,7 @@ import {
   Navigate,
 } from 'react-router-dom';
 import { redirectLegacyUrl } from './lib/legacyUrl';
-import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
+import { AuthProvider, useAuth, signOut } from './lib/AuthContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import RouteScrollReset from './components/RouteScrollReset';
 import RecoverableBoundary from './components/RecoverableBoundary';
@@ -29,6 +29,7 @@ import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
 import { useMaintenance } from './lib/useMaintenance';
+import { authLocationToReturnTo } from './lib/authReturnTo';
 import './styles/status.css';
 import logo from './assets/logo.png';
 
@@ -463,7 +464,11 @@ function Nav() {
             </details>
           )}
           {!session && (
-            <Link className="nav-login" to="/login">
+            <Link
+              className="nav-login"
+              to="/login"
+              state={{ returnTo: authLocationToReturnTo(location) }}
+            >
               Login
             </Link>
           )}

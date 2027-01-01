@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
 import { contentId, contentRequest } from '../../../lib/content-api';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../../../lib/authReturnTo';
 import { supabase } from '../../../lib/supabase';
 import { recordActivity } from '../../../lib/communityIndex';
 
 export default function VoteButton({ project, setProjectActionError }) {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [voted, setVoted] = useState(false);
   const [voteCount, setVoteCount] = useState(0);
@@ -38,7 +40,9 @@ export default function VoteButton({ project, setProjectActionError }) {
   async function voteUpProject() {
     if (!project) return;
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
     if (voted) return;
