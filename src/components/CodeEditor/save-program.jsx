@@ -99,11 +99,15 @@ export default async function saveProgram(data) {
     }
 
     // A C++ program that hasn't drawn anything shows its code instead.
+    // Without a figure, a Python program shows its code, as C++ does.
     const capturedThumbnail =
-      projectType === 'cpp'
-        ? data.cppRef?.current?.captureThumbnail() ||
+      projectType === 'python'
+        ? data.pythonRef?.current?.captureThumbnail() ||
           cppThumbnail(editedFiles, entryFile)
-        : await previewRef.current?.captureThumbnail();
+        : projectType === 'cpp'
+          ? data.cppRef?.current?.captureThumbnail() ||
+            cppThumbnail(editedFiles, entryFile)
+          : await previewRef.current?.captureThumbnail();
     if (!capturedThumbnail)
       throw new Error('Could not capture the program preview.');
     const thumbnail = await uploadThumbnail('thumbnails', capturedThumbnail);
@@ -122,7 +126,7 @@ export default async function saveProgram(data) {
         : Array.isArray(editedFiles) && editedFiles.length > 0
           ? {
               format: 'multifile',
-              ...(['shader', 'wat', 'cpp'].includes(projectType)
+              ...(['shader', 'wat', 'cpp', 'python'].includes(projectType)
                 ? { kind: projectType }
                 : {}),
               ...(projectType === 'shader'
