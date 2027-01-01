@@ -181,70 +181,6 @@ function HtmlDemo({ active }) {
 }
 
 const sketches = {
-  pjs: `// Feel free to tweak any of the numbers to see what they do.
-// Please be aware that Processing.js is outdated and only kept for backwards compatibility with Khan Academy programs.
-var ballRadius = 10;
-var ballX = 200,
-    ballY = 400-ballRadius;
-var xVelocity = -5,
-    yVelocity = -5;
-var paddleWidth = 100;
-var paddleY = height-20;
-var score = 0;
-var topScore = 0;
-var going = false;
-noStroke(); // Remove outlines from shapes.
-draw = function() {
-    background(0, 128, 0);
-    fill(255, 255, 0);
-    rect(mouseX-paddleWidth/2, paddleY, paddleWidth, 10);
-    fill(255); // same as: fill(255, 255, 255);
-    textAlign(LEFT);
-    text("Score:", 20, 20);
-    text("High score:", 20, 32);
-    text(score, 90, 20);
-    text(topScore, 90, 32);
-    if(!going) {
-        ballX = mouseX;
-        ballY = 400-ballRadius;
-        textAlign(CENTER, CENTER); // Center the text
-        textSize(24);
-        text("Click to start the game", width/2, height/2-12);
-        textSize(12);
-        text("Move your mouse to control the paddle.", width/2, height/2+12);
-    } else {
-        ballX += xVelocity; // same as: ballX = ballX + ballVelocity;
-        ballY += yVelocity;
-        // Now, we check for collision with the left, right and top sides.
-        if(ballX <= ballRadius || ballX >= width-ballRadius) {
-            xVelocity = -xVelocity; // bounce
-            score++; // same as: score = score + 1;
-        }
-        if(ballY <= ballRadius) {
-            yVelocity = -yVelocity;
-            score++;
-        }
-        // Collide with paddle
-        if(ballY >= paddleY-ballRadius && ballX >= mouseX-paddleWidth/2 && ballX <= mouseX+paddleWidth/2) {
-            yVelocity = -yVelocity;
-            ballY = paddleY-ballRadius; // Prevent "paddle skating"
-            score++;
-        }
-        if(score > topScore) {
-            topScore = score;
-        }
-        if(ballY > height) {
-            going = false;
-            score = 0;
-        }
-    }
-    fill(255);
-    ellipse(ballX, ballY, ballRadius*2, ballRadius*2);
-};
-mouseClicked = function() {
-    going = true; // start the game
-};
-`,
   p5: `// Click to plant flowers. Try changing petal size or colors.
 const flowers = [{x: 210, y: 190, color: 180}];
 function setup() { createCanvas(420, 420); }
@@ -528,7 +464,6 @@ function SketchDemo({ initialRenderer, active }) {
   const [source, setSource] = useState(sketches[initialRenderer]);
   const [title, setTitle] = useState(
     {
-      pjs: 'Paddle ball',
       p5: 'Plant a little garden',
       ctx2d: 'Rainy window',
     }[initialRenderer],
@@ -726,7 +661,7 @@ export default function LiveEditor() {
 
   useEffect(() => {
     // Let HTML paint first, then warm every runtime without waiting for a click.
-    const timers = ['pjs', 'p5', 'ctx2d', 'python'].map((id, index) =>
+    const timers = ['p5', 'ctx2d', 'python'].map((id, index) =>
       window.setTimeout(
         () => {
           setPreloaded((current) =>
@@ -751,7 +686,6 @@ export default function LiveEditor() {
       <div className="playground-types" aria-label="Example code type">
         {[
           ['html', 'HTML / CSS / JS'],
-          ['pjs', 'Processing.js'],
           ['p5', 'p5.js'],
           ['ctx2d', 'Canvas 2D'],
           ['python', 'Python'],

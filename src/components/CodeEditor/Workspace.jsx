@@ -220,7 +220,6 @@ export default function Workspace({ type, data, children }) {
     [],
   );
   const isJsMode = type === 'js';
-  console.log(editorTitle, isJsMode);
   const isWatMode = type === 'wat';
   const hiddenFileNames = new Set(
     (data.hiddenFileNames ?? []).map((name) => name.toLowerCase()),
