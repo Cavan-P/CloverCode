@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { loadProject, ProjectNotFoundError } from '../src/lib/loadProject.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -857,6 +859,84 @@ test('settings save migrates legacy Supabase code to storage and replaces it wit
   assert.equal(code.source, 'legacy source');
   assert.equal(code.canvasWidth, 400);
 });
+test('a contributor opens the author’s stored code and retains the exact revision', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const session = { user: { id: 'friend' }, access_token: 'token' };
+  const raw = '{ "format": "pjs", "source": "/* π */" }\n';
+  const etag = '"' + createHash('sha256').update(raw).digest('hex') + '"';
+  for (const published of [false, true]) {
+    const data = {
+      id,
+      author_id: 'owner',
+      is_published: published,
+      is_hidden: true,
+      project_contributors: [{ user_id: 'friend' }],
+      code: storage.storedCodeMetadata({}),
+    };
+    const client = {
+      auth: { getSession: async () => ({ data: { session } }) },
+      from: () => ({
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        maybeSingle: async () => ({ data }),
+        upsert: async () => ({}),
+      }),
+    };
+    const reads = [];
+    await withFetch(
+      async (url, options) => {
+        reads.push(url);
+        assert.match(url, new RegExp('/api/v2/projects/' + id + '/code$'));
+        assert.equal(options.headers.Authorization, 'Bearer token');
+        return new Response(raw, { headers: published ? { ETag: etag } : {} });
+      },
+      async () => {
+        const result = await loadProject(client, id, 'friend', undefined, {
+          prefetchCode: async () => null,
+        });
+        assert.deepEqual(result.code, JSON.parse(raw));
+        assert.equal(result.codeEtag, etag);
+      },
+    );
+    assert.equal(reads.length, 1);
+    await withFetch(
+      async () => new Response(null, { status: 404 }),
+      async () => {
+        await assert.rejects(
+          loadProject(client, id, 'friend'),
+          ProjectNotFoundError,
+        );
+      },
+    );
+  }
+});
+
+test('contributors cannot silently overwrite a changed revision', async () => {
+  const session = { access_token: 'token' };
+  let count = 0;
+  await withFetch(
+    async () => {
+      count++;
+      return new Response(null, { status: 412 });
+    },
+    async () => {
+      await assert.rejects(
+        storage.putContributorCode('id', {}, session),
+        /Missing project revision/,
+      );
+      await assert.rejects(
+        storage.putContributorCode('id', {}, session, '"old"'),
+        /Someone else saved/,
+      );
+    },
+  );
+  assert.equal(count, 1);
+});
+
 test('contributors can save code without updating owner-only project metadata', async () => {
   const ownerId = '99999999-9999-4999-8999-999999999999';
   const contributorId = '22222222-2222-4222-8222-222222222222';
@@ -867,6 +947,7 @@ test('contributors can save code without updating owner-only project metadata', 
     id: '11111111-1111-4111-8111-111111111111',
     author_id: ownerId,
     title: 'Original Title',
+    codeEtag: '"first"',
     type: 'html',
     is_published: false,
     code_storage: 'spektor',
@@ -908,7 +989,7 @@ test('contributors can save code without updating owner-only project metadata', 
   await withFetch(
     async (url, options) => {
       calls.push(['fetch', url, options]);
-      return { ok: true };
+      return Response.json({ etag: '"second"' });
     },
     () =>
       saveProgram({
@@ -922,6 +1003,7 @@ test('contributors can save code without updating owner-only project metadata', 
           },
         },
         editorTitle: 'Attempted Rename',
+        editedFiles: [{ name: 'index.html', content: '<h1>Collab</h1>' }],
         liveCode: { format: 'single', source: '<h1>Collab</h1>' },
         editedSource: '<h1>Collab</h1>',
         shouldSaveAsSpinOff: false,
@@ -954,6 +1036,12 @@ test('contributors can save code without updating owner-only project metadata', 
   );
   assert.equal(calls.filter((call) => call[0] === 'update').length, 0);
   assert.equal(savedProject.title, 'Original Title');
+  const [, url, options] = calls.find(([name]) => name === 'fetch');
+  assert.ok(url.endsWith('/api/v2/projects/' + project.id + '/code'));
+  assert.equal(options.headers['If-Match'], '"first"');
+  assert.equal(options.headers.Authorization, 'Bearer token');
+  assert.equal(JSON.parse(options.body).format, 'multifile');
+  assert.equal(savedProject.codeEtag, '"second"');
   assert.match(statusMessage, /Only the project owner can rename/);
 });
 

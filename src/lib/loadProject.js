@@ -3,7 +3,11 @@
  * @module lib/loadProject
  */
 import { getSharedCode, shareProjectCode } from './sharedCode.js';
-import { getProjectCode, isStoredProject } from './project-storage.js';
+import {
+  getContributorCode,
+  getProjectCode,
+  isStoredProject,
+} from './project-storage.js';
 
 /**
  * Thrown when a project is missing or the viewer may not see it. Both cases look
@@ -69,43 +73,45 @@ export async function loadProject(
       throw new ProjectNotFoundError();
     throw new Error(error.message || 'Could not load this project.');
   }
-  if (
-    !data ||
-    (!data.is_published &&
-      data.is_hidden !== false &&
-      data.author_id !== userId &&
-      !(data.project_contributors ?? []).some(
-        (contributor) => contributor.user_id === userId,
-      ))
-  ) {
+  if (!data) throw new ProjectNotFoundError();
+  const owner = Boolean(userId) && data.author_id === userId;
+  const contributor =
+    Boolean(userId) &&
+    !owner &&
+    (data.project_contributors ?? []).some((entry) => entry.user_id === userId);
+  const member = owner || contributor;
+  if (!data.is_published && data.is_hidden !== false && !member) {
     throw new ProjectNotFoundError();
   }
 
   try {
     const stored = isStoredProject(data.code);
     let session = null;
-    const member =
-      data.author_id === userId ||
-      (data.project_contributors ?? []).some(
-        (contributor) => contributor.user_id === userId,
-      );
     // Visitors to an unpublished program read the Supabase copy, not the storage server.
     const shared = stored && !data.is_published && !member;
-    if (stored && !data.is_published && member) {
+    if (stored && (contributor || (!data.is_published && owner))) {
       const auth = await client.auth.getSession();
       if (auth.error) throw auth.error;
       session = auth.data.session;
-      if (!session) throw new ProjectNotFoundError();
+      if (!session || (session.user && session.user.id !== userId))
+        throw new ProjectNotFoundError();
     }
-    const code = shared
-      ? await getSharedCode(client, data.id)
-      : (stored && data.is_published && (await early)) ||
+    let code, codeEtag;
+    if (stored && contributor) {
+      ({ code, codeEtag } = await getContributorCode(data.id, session));
+    } else if (shared) {
+      code = await getSharedCode(client, data.id);
+    } else {
+      code =
+        (stored && data.is_published && (await early)) ||
         (await loadCode(data, session));
+    }
     // Keeps the copy current, and creates it for drafts saved before copies existed.
     if (stored && !data.is_published && member)
       shareProjectCode(client, data.id, code);
     return {
       ...data,
+      codeEtag,
       canvas_width: code?.canvasWidth,
       canvas_height: code?.canvasHeight,
       code,
