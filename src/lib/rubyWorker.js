@@ -17,6 +17,8 @@ let ready;
 
 const post = (type, value) => self.postMessage({ type, value });
 
+self.sendFrame = json => post('frame', JSON.parse(json))
+
 function stream(){
     const decoder = new TextDecoder();
     return new ConsoleStdout(
@@ -25,7 +27,7 @@ function stream(){
 }
 
 self.onmessage = async ({ data }) => {
-    const { files, entry, stdin } = data;
+    const { files, entry, stdin, clover } = data;
     
     try {
         post('status', 'loading');
@@ -37,6 +39,10 @@ self.onmessage = async ({ data }) => {
         const folder = new Map(
             files.map(({ name, content }) => [name, new File(encoder.encode(content))])
         );
+
+        if(!folder.has('clover.rb'))
+            folder.set('clover.rb', new File(encoder.encode(clover)));
+
         const wasi = new WASI([], [], [
             new OpenFile(new File(encoder.encode(stdin))),
             stream(),
@@ -46,7 +52,10 @@ self.onmessage = async ({ data }) => {
         const { vm } = await RubyVM.instantiateModule({ module, wasip1: wasi });
 
         post('status', 'running');
-        vm.eval('begin; load ' + JSON.stringify('/' + entry) + '; rescue SystemExit; end');
+        vm.eval(
+            '$LOAD_PATH << "/"; begin; load ' + JSON.stringify('/' + entry) +
+            '; rescue SystemExit; ensure; Clover.flush if defined?(Clover); end'
+        );
 
         post('done', 'ok');
     }

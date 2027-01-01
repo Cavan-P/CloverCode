@@ -11,11 +11,15 @@ import {
   useState,
 } from 'react';
 
+import { CANVAS_SIZE, drawFrame } from '../../lib/cppGraphics';
+
 import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
 import { RUBY_ENTRY } from '../../lib/rubyProject';
 import { createPortal } from 'react-dom';
 import { createRubyRunner } from '../../lib/rubyRunner';
+
 import '../../styles/python-output.css';
+import '../../styles/cpp-output.css';
 
 const STATUS = {
   loading: 'Loading Ruby…',
@@ -25,12 +29,15 @@ const STATUS = {
   error: 'Stopped with an error.  See the console.',
 };
 
+const RESOLUTION = 2;
 const RubyOutput = forwardRef(function RubyOutput(
   { files, controls, onConsole, onDiagnostics },
   ref,
 ) {
   const runner = useRef(null);
   const latest = useRef(0);
+  const canvas = useRef(null);
+  const drawn = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to start your program.');
 
@@ -45,12 +52,21 @@ const RubyOutput = forwardRef(function RubyOutput(
 
     onDiagnostics('');
 
+    const context = canvas.current.getContext('2d');
+    context.setTransform(RESOLUTION, 0, 0, RESOLUTION, 0, 0);
+    context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    drawn.current = false;
+
     let partial = '';
     const log = (lines, level = 'log') =>
       onConsole(lines.map((text) => ({ level, text })));
 
     const result = await runner.current.run(files, {
       onStatus: (step) => setStatus(STATUS[step]),
+      onFrame: (commands) => {
+        drawn.current = true;
+        drawFrame(context, commands);
+      },
       onOutput: (chunk) => {
         const lines = (partial + chunk).split('\n');
         partial = lines.pop();
@@ -89,6 +105,15 @@ const RubyOutput = forwardRef(function RubyOutput(
         )}
 
       <p role="status">{status}</p>
+
+      <div className="cpp-screen">
+        <canvas
+          ref={canvas}
+          width={CANVAS_SIZE * RESOLUTION}
+          height={CANVAS_SIZE * RESOLUTION}
+          aria-label="Program graphics"
+        />
+      </div>
     </div>
   );
 });

@@ -5,6 +5,7 @@
  */
 import { WORKER_SOURCE } from './rubyWorker.js';
 import { RUBY_ENTRY } from './rubyProject.js';
+import { CLOVER_SOURCE } from './rubyGraphics.js';
 
 // Relays messages between the page and the worker.
 function sandboxHtml() {
@@ -29,6 +30,8 @@ export function createRubyRunner({ page = window } = {}) {
     if (!frame || source !== frame.contentWindow) return;
     const { type, value } = data ?? {};
     if (type === 'output') handlers.onOutput?.(String(value));
+    else if (type === 'frame' && Array.isArray(value))
+      handlers.onFrame?.(value);
     else if (type === 'status') handlers.onStatus?.(value);
     else if (type === 'done') finish?.({ status: 'ok' });
     else if (type === 'error')
@@ -81,6 +84,7 @@ export function createRubyRunner({ page = window } = {}) {
               files,
               entry,
               stdin,
+              clover: CLOVER_SOURCE,
             },
             '*',
           );
