@@ -30,9 +30,25 @@ module Clover
         JS.global.sendFrame(JSON.generate(@commands)) unless @commands.empty?
         @commands.clear
     end
+
+    def self.animate(block)
+        @block = block
+    end
+
+    def self.animating? = !@block.nil?
+
+    def self.tick
+        @block.call()
+    rescue SystemExit
+        @block = nil
+    ensure
+        flush
+    end
 end
 
 def clear(color = "#000000") = Clover.add("clear", color)
+
+def animate(&block) = Clover.animate(block)
 
 def circle(x, y, radius, color = "#ffffff")
     Clover.add("circle", x, y, radius, color)

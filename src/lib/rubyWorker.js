@@ -13,6 +13,8 @@ import { WASI, File, OpenFile, ConsoleStdout, PreopenDirectory } from 'https://c
 
 const RUBY_URL = 'https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.11.3/dist/ruby+stdlib.wasm';
 
+const FRAME_MS =  16;
+
 let ready;
 
 const post = (type, value) => self.postMessage({ type, value });
@@ -56,6 +58,16 @@ self.onmessage = async ({ data }) => {
             '$LOAD_PATH << "/"; begin; load ' + JSON.stringify('/' + entry) +
             '; rescue SystemExit; ensure; Clover.flush if defined?(Clover); end'
         );
+
+        const animating = () => String(vm.eval('defined?(Clover) && Clover.animating?')) === 'true';
+
+        while(animating()){
+            const start = performance.now();
+            vm.eval('Clover.tick');
+            const spent = performance.now() - start;
+
+            await new Promise(next => setTimeout(next, Math.max(0, FRAME_MS - spent)))
+        }
 
         post('done', 'ok');
     }
