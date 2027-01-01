@@ -295,7 +295,7 @@ function Nav() {
           <NavLink to="/browse" end>
             Browse Projects
           </NavLink>
-          <NavLink to="/help">Help</NavLink>
+          <NavLink to="/help">Help Requests</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">

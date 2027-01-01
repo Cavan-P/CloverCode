@@ -160,7 +160,7 @@ export default function CodeEditor({
   setProject,
   projectTab,
   setProjectTab,
-  currentUserId,
+  currentUserId: providedUserId,
   helpRequestCallbackRef,
   setProjectActionError,
   documentation,
@@ -170,6 +170,7 @@ export default function CodeEditor({
   contestEndDate,
 }) {
   const { session } = useAuth();
+  const currentUserId = providedUserId ?? session?.user.id;
   const navigate = useNavigate();
   const projectType = getProjectType(project);
   const isShaderMode = projectType === 'shader';
@@ -907,7 +908,7 @@ export default function CodeEditor({
       >
         <ActionBar
           data={{
-            project,
+            project: { ...project, title: editorTitle },
             currentUserId,
             setProject,
             projectTab,

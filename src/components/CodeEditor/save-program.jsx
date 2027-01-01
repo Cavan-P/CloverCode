@@ -4,6 +4,7 @@
  */
 import {
   deleteProjectCode,
+  putContributorCode,
   putProjectCode,
   storedCodeMetadata,
 } from '../../lib/project-storage';
@@ -95,6 +96,16 @@ export default async function saveProgram(data) {
     if (!shouldSaveAsSpinOff && !isOwner && !isContributor) {
       throw new Error(
         'Only the project owner or a contributor can save changes to this program.',
+      );
+    }
+
+    if (
+      !isOwner &&
+      !shouldSaveAsSpinOff &&
+      project.code_storage === 'supabase'
+    ) {
+      throw new Error(
+        'Ask the owner to save this older project on Spektor before editing it together.',
       );
     }
 
@@ -244,7 +255,17 @@ export default async function saveProgram(data) {
       return;
     }
 
-    await putProjectCode(project.id, code, session);
+    let codeEtag;
+    if (isOwner) {
+      await putProjectCode(project.id, code, session);
+    } else {
+      codeEtag = await putContributorCode(
+        project.id,
+        code,
+        session,
+        project.codeEtag,
+      );
+    }
     if (!project.is_published)
       await shareProjectCode(supabase, project.id, code);
 
@@ -275,6 +296,7 @@ export default async function saveProgram(data) {
     setProject((current) => ({
       ...current,
       title: savedTitle,
+      codeEtag,
       code,
       type: projectType,
       code_storage: 'spektor',

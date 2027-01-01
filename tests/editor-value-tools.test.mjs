@@ -44,10 +44,9 @@ test('controls use an inline hex picker and a drag-only number tool without clos
       "select.setAttribute('aria-label', 'Pick color from screen')",
     ),
   );
-  assert.ok(
-    source.includes(
-      'new window.EyeDropper().open({ signal: controller.signal })',
-    ),
+  assert.match(
+    source,
+    /new window\.EyeDropper\(\)\.open\(\{\s*signal: controller\.signal,?\s*\}\)/,
   );
   assert.ok(source.includes('this.eyedropperAbort?.abort()'));
   assert.ok(source.includes('this.dom !== dom || controller.signal.aborted'));

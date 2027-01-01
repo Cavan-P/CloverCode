@@ -110,9 +110,11 @@ test('documentation follows program renderer, legacy wrappers and active web fil
     ),
     'glsl',
   );
-  assert.equal(
-    documentationSections.filter((section) => section.available).length,
-    2,
+  assert.deepEqual(
+    documentationSections
+      .filter((section) => section.available)
+      .map((section) => section.id),
+    ['processingjs', 'wat', 'cpp', 'python'],
   );
   assert.deepEqual(
     documentationSections
@@ -524,7 +526,7 @@ test('each linked detail page starts with its own editable, sandboxed example; t
       );
       assert.match(
         output,
-        /sandbox="allow-scripts allow-pointer-lock"/,
+        /sandbox="allow-scripts allow-pointer-lock(?: [^"]*)?"/,
         `${item.id}: preview remains isolated`,
       );
       assert.match(
@@ -584,8 +586,13 @@ test('each linked detail page starts with its own editable, sandboxed example; t
       assert.ok(output.includes(`/docs/${section.id}`));
       if (section.id === 'wat')
         assert.match(output, /WebAssembly Text \(WAT\)/);
-      else if (section.available) assert.match(output, /Search the reference/);
-      else {
+      else if (section.id === 'processingjs')
+        assert.match(output, /Search the reference/);
+      else if (section.id === 'cpp' || section.id === 'python') {
+        assert.match(output, /docs-official-links/);
+        assert.match(output, /docs-category/);
+        assert.match(output, /browser/);
+      } else {
         assert.match(output, /official references/);
         assert.match(output, /CloverCode features/);
         for (const [, href] of [...output.matchAll(/href="(https:[^"]+)"/g)]) {

@@ -131,8 +131,6 @@ function ParentProjectInfo({ project }) {
   useEffect(() => {
     if (!project?.parent_project_id) return;
     let active = true;
-    setParentProjectInfo({ hasLoaded: false, contest: null, error: '' });
-    console.log(project.parent_project_id);
     supabase
       .from('projects')
       .select(
@@ -465,14 +463,22 @@ export default function Heading({
         )}
         <div className="project-title-row">
           <Title project={project} to={titleTo} />
-          {!documentation && project.is_published && (
-            <ProjectHeaderActions
-              project={project}
-              setProjectActionError={setProjectActionError}
-            />
-          )}
+          {!documentation &&
+            (project.is_published ||
+              (!project.newly_made &&
+                project.id &&
+                currentUserId === project.author_id)) && (
+              <ProjectHeaderActions
+                project={project}
+                setProject={setProject}
+                setProjectActionError={setProjectActionError}
+              />
+            )}
         </div>
-        <ParentProjectInfo project={project} />
+        <ParentProjectInfo
+          key={project.parent_project_id || 'original'}
+          project={project}
+        />
         {documentation ? (
           <div className="docs-editor-information">
             <p className="docs-eyebrow">
