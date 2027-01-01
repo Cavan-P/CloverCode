@@ -446,6 +446,7 @@ test('a failed thumbnail capture does not save code or metadata', async () => {
 test('spin-offs upload their code and save only storage metadata in Supabase', async () => {
   const { calls, values } = setup({
     id: 'parent',
+    author_id: '22222222-2222-4222-8222-222222222222',
     title: 'Original',
     type: 'html',
   });
@@ -465,6 +466,22 @@ test('spin-offs upload their code and save only storage metadata in Supabase', a
   });
   assert.equal(insert.canvas_width, undefined);
   assert.equal(insert.canvas_height, undefined);
+});
+
+test('a visitor cannot spin off an unpublished project', async () => {
+  const { calls, values } = setup({
+    id: 'parent',
+    author_id: '33333333-3333-4333-8333-333333333333',
+    title: 'Original',
+    type: 'html',
+  });
+  values.shouldSaveAsSpinOff = true;
+  await saveProgram(values);
+  assert.equal(
+    calls.some((call) => call[0] === 'insert'),
+    false,
+  );
+  assert.match(calls.at(-1)[1], /owner or a contributor/i);
 });
 
 test('a failed image upload leaves project data unchanged', async () => {

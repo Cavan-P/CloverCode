@@ -98,6 +98,16 @@ export default async function saveProgram(data) {
         (contributor) => contributor.user_id === session.user.id,
       ),
     );
+    if (
+      shouldSaveAsSpinOff &&
+      !project.is_published &&
+      project.author_id !== session.user.id &&
+      !isContributor
+    ) {
+      throw new Error(
+        'Only the project owner or a contributor can create a spin-off of an unpublished program.',
+      );
+    }
     if (!shouldSaveAsSpinOff && !isOwner && !isContributor) {
       throw new Error(
         'Only the project owner or a contributor can save changes to this program.',

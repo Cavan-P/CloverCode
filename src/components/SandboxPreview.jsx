@@ -19,6 +19,7 @@ import {
   warnFirefoxOnce,
 } from '../lib/firefoxWarning';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
+import { previewLinkScript } from '../lib/previewLinkScript';
 import CloverLoading from './CloverLoading';
 import { programAudioScript } from '../lib/programAudio';
 import multiplayer from '../lib/multiplayer.js';
@@ -406,7 +407,7 @@ window.addEventListener('message', async event => {
         : '',
     [enableProgramAudio],
   );
-  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}<script>${multiplayer}</script>`;
+  const headScripts = `${previewLoadingScript(loadingChannel)}<script>${previewLinkScript}</script>${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}<script>${multiplayer}</script>`;
 
   const isSingleFile = format === 'single';
   const rawDoc = isSingleFile
@@ -660,7 +661,7 @@ window.addEventListener('message', async event => {
           .replace(/"/g, '&quot;');
         const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe sandbox="allow-scripts allow-pointer-lock" srcdoc="${srcdoc}"></iframe>`;
+<iframe sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" srcdoc="${srcdoc}"></iframe>`;
         let previewUrl;
 
         if (
@@ -890,7 +891,7 @@ window.addEventListener('message', async event => {
         ref={previewFrameRef}
         title="Project preview"
         tabIndex={0}
-        sandbox="allow-scripts allow-pointer-lock"
+        sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         srcDoc={previewDoc}
         style={{
           width: scaleCanvasToFit ? '100%' : viewportWidth,
