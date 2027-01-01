@@ -167,16 +167,14 @@ test('local links and links with their own target keep native preview behavior',
   assert.equal(opened, undefined);
 });
 
-test('fragment links update the preview hash and scroll to the anchor', () => {
+test('fragment links scroll to the anchor without navigating the sandbox', () => {
   let handleClick;
-  let scrolledTo;
   let scrollPosition;
   const destination = {
-    scrollIntoView() {
-      scrolledTo = true;
-    },
+    getBoundingClientRect: () => ({ top: 120 }),
   };
   const document = {
+    documentElement: { scrollHeight: 1000 },
     addEventListener(_type, listener) {
       handleClick = listener;
     },
@@ -189,6 +187,8 @@ test('fragment links update the preview hash and scroll to the anchor', () => {
   };
   const window = {
     location: { hash: '' },
+    scrollY: 40,
+    innerHeight: 600,
     scrollTo(x, y) {
       scrollPosition = [x, y];
     },
@@ -213,9 +213,8 @@ test('fragment links update the preview hash and scroll to the anchor', () => {
   });
 
   assert.equal(prevented, true);
-  assert.equal(window.location.hash, 'section name');
-  assert.equal(scrolledTo, true);
-  assert.equal(scrollPosition, undefined);
+  assert.equal(window.location.hash, '');
+  assert.deepEqual(scrollPosition, [0, 160]);
 });
 
 test('empty fragments scroll the preview back to the top', () => {

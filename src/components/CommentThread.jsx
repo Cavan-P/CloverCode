@@ -61,6 +61,9 @@ export default function CommentThread({
   userInfoCache,
   focusId,
   onFocusedLoaded,
+  requestControls,
+  replyLocked = false,
+  closedReplyId,
 }) {
   const profile = getProfile(comment.profiles);
   const vote = comment.project_comment_votes?.[0]?.value ?? 0;
@@ -117,6 +120,7 @@ export default function CommentThread({
           voteCount,
         }}
         reply={{
+          disabled: replyLocked,
           onReply: (selected) => {
             setRepliesExpanded(true);
             onReply(selected, rootComment);
@@ -129,6 +133,9 @@ export default function CommentThread({
           setRepliesExpanded,
         }}
       />
+      {comment.id === closedReplyId && (
+        <span className="help-status is-solved">Closed</span>
+      )}
       {showReplies &&
         (comment.replies?.length > 0 || replyToId === comment.id) && (
           <div
@@ -165,9 +172,11 @@ export default function CommentThread({
                 userInfoCache={userInfoCache}
                 focusId={focusId}
                 onFocusedLoaded={onFocusedLoaded}
+                replyLocked={replyLocked}
+                closedReplyId={closedReplyId}
               />
             ))}
-            {replyToId === comment.id && (
+            {!replyLocked && replyToId === comment.id && (
               <Comment
                 currentProfile={currentProfile}
                 profile={currentProfile}
@@ -189,6 +198,7 @@ export default function CommentThread({
             )}
           </div>
         )}
+      {level === 0 && requestControls}
     </article>
   );
 }

@@ -140,6 +140,7 @@ export default function Comment({
   pin: { onTogglePin, showPin } = {},
   vote: { onVote, vote, voteCount } = {},
   reply: {
+    disabled: replyDisabled = false,
     onReply,
     level = 0,
     repliesId,
@@ -505,7 +506,7 @@ export default function Comment({
               <MentionText body={comment.body} format={parseFormatting} />
             </p>
             <div className="comment-actions">
-              {level < 5 && (
+              {!replyDisabled && level < 5 && (
                 <button
                   type="button"
                   className="comment-action comment-reply-action"

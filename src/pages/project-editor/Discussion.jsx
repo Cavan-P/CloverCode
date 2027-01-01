@@ -5,6 +5,8 @@
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import Comment from '../../components/Comment';
 import CommentThread from '../../components/CommentThread';
+import HelpResponseForm from '../../components/HelpResponseForm';
+import { lastHelpReply } from '../../lib/helpReplies';
 import { contentId, contentRequest } from '../../lib/content-api';
 import { discussionCategory } from '../../lib/discussionLinks';
 import { supabase } from '../../lib/supabase';
@@ -180,13 +182,32 @@ export default function Discussion({
     let active = true;
 
     loadProjectComments(project.id, discussionTab, session)
-      .then((comments) => {
+      .then(async (comments) => {
         if (!active) return;
-        if (session) syncThreads(supabase, project, comments, session.user.id);
+        if (session)
+          await syncThreads(supabase, project, comments, session.user.id);
+        let helpThreads = [],
+          helpError = '';
+        if (discussionTab === 'help') {
+          try {
+            const { data, error } = await supabase
+              .from('help_threads')
+              .select('*')
+              .eq('project_id', project.id)
+              .eq('category', 'help');
+            if (error) throw new Error(error.message);
+            helpThreads = data ?? [];
+          } catch (error) {
+            helpError = error.message;
+          }
+        }
+        if (!active) return;
         setDiscussionData({
           key: `${project.id}:${discussionTab}`,
           hasLoaded: true,
           comments,
+          helpThreads,
+          helpError,
           error: '',
         });
       })
@@ -357,6 +378,7 @@ export default function Discussion({
       navigate('/login');
       return;
     }
+    if (thread.category === 'help') return;
     setReplyTo(thread);
     const author = Array.isArray(comment.profiles)
       ? comment.profiles[0]
@@ -535,6 +557,19 @@ export default function Discussion({
             Moderator check failed: {moderatorError}
           </p>
         )}
+        {discussionTab === 'help' &&
+          discussionData.key === discussionKey &&
+          discussionData.helpError && (
+            <p className="discussion-error" role="alert">
+              Could not load request status: {discussionData.helpError}{' '}
+              <button
+                type="button"
+                onClick={() => setDiscussionRefresh((value) => value + 1)}
+              >
+                Retry
+              </button>
+            </p>
+          )}
         {session ? (
           discussionTab !== 'help' || canStartHelpRequest ? (
             <Comment
@@ -634,6 +669,48 @@ export default function Discussion({
                   userInfoCache={userInfoCache}
                   focusId={focusId}
                   onFocusedLoaded={onFocusedLoaded}
+                  replyLocked={discussionTab === 'help'}
+                  closedReplyId={
+                    discussionTab === 'help' &&
+                    discussionData.helpThreads?.find(
+                      (row) => row.id === comment.id,
+                    )?.solved
+                      ? lastHelpReply(comment.replies)?.id
+                      : null
+                  }
+                  requestControls={
+                    discussionTab === 'help' &&
+                    (() => {
+                      const thread = discussionData.helpThreads?.find(
+                        (row) => row.id === comment.id,
+                      );
+                      if (!thread)
+                        return (
+                          <p className="help-muted">
+                            Request status unavailable. Refresh to try again.
+                          </p>
+                        );
+                      return (
+                        <HelpResponseForm
+                          thread={{ ...comment, ...thread }}
+                          session={session}
+                          onReplyPosted={() =>
+                            setDiscussionRefresh((value) => value + 1)
+                          }
+                          onChange={(updated) =>
+                            setDiscussionData((current) => ({
+                              ...current,
+                              helpThreads: current.helpThreads.map((row) =>
+                                row.id === updated.id
+                                  ? { ...row, ...updated }
+                                  : row,
+                              ),
+                            }))
+                          }
+                        />
+                      );
+                    })()
+                  }
                 />
               ))}
             </div>

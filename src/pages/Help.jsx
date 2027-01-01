@@ -1,105 +1,117 @@
-/**
- * Community help: recent help requests and questions across all programs.
- * @module pages/Help
- */
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+/** Community help feed with filter-aware paging and inline conversations. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { contentRequest } from '../lib/content-api';
-import timeAgo from '../lib/timeAgo';
-
-const PAGE = 20;
-const LANGUAGES = {
-  pjs: 'Processing.js',
-  web: 'HTML / CSS / JS',
-  js: 'JavaScript',
-  cpp: 'C++',
-  python: 'Python',
-  wat: 'WebAssembly',
-  shader: 'Shaders',
-};
-
-async function loadThreads({ tab, status, language, order, limit }, session) {
-  let query = supabase
-    .from('help_threads')
-    .select(
-      'id,project_id,author_id,language,answered,solved,created_at,projects!inner(title,is_published),profiles(username)',
-      { count: 'exact' },
-    )
-    .eq('category', tab)
-    .eq('projects.is_published', true)
-    .order('created_at', { ascending: order === 'oldest' })
-    .range(0, limit - 1);
-  if (language) query = query.eq('language', language);
-  if (status === 'solved') query = query.eq('solved', true);
-  if (status === 'unanswered')
-    query = query.eq('answered', false).eq('solved', false);
-  if (status === 'answered') query = query.eq('answered', true);
-  const { data, count, error } = await query;
-  if (error) throw new Error(error.message);
-
-  const older = data.length
-    ? await supabase
-        .from('project_comments')
-        .select('id,body')
-        .in(
-          'id',
-          data.map((row) => row.id),
-        )
-    : { data: [] };
-  const bodies = new Map((older.data ?? []).map((row) => [row.id, row.body]));
-  await Promise.all(
-    data
-      .filter((row) => !bodies.has(row.id))
-      .map((row) =>
-        contentRequest(`/api/v2/comments/${encodeURIComponent(row.id)}`, {
-          session,
-        })
-          .then((comment) => bodies.set(row.id, comment.body))
-          .catch(() => {}),
-      ),
-  );
-  return {
-    count,
-    rows: data.map((row) => ({ ...row, body: bodies.get(row.id) })),
-  };
-}
+import HelpThread from '../components/HelpThread';
+import {
+  HELP_LANGUAGES,
+  HELP_PAGE_SIZE,
+  helpFilters,
+  loadHelpThreads,
+} from '../lib/helpThreads';
 
 export default function Help() {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'questions' ? 'questions' : 'help';
-  const status = params.get('status') ?? '';
-  const language = params.get('language') ?? '';
-  const order = params.get('order') ?? 'newest';
-  const filterKey = `${tab}:${status}:${language}:${order}`;
-  const [page, setPage] = useState({ key: '', limit: PAGE });
-  const limit = page.key === filterKey ? page.limit : PAGE;
-  const [refresh, setRefresh] = useState(0);
-  const [result, setResult] = useState({ key: '', rows: [], count: 0 });
-  const loading = result.key !== filterKey;
+  const { tab, status, language, order } = helpFilters(params);
+  const filterKey = JSON.stringify([
+    tab,
+    status,
+    language,
+    order,
+    session?.user.id ?? 'guest',
+  ]);
+  const [request, setRequest] = useState(null);
+  const page = request?.key === filterKey ? request.page : 0;
+  const attempt = request?.key === filterKey ? request.attempt : 0;
+  const requestKey = JSON.stringify([filterKey, page, attempt]);
+  const [result, setResult] = useState(null);
+  const rows = result?.key === filterKey ? result.rows : [];
+  const loading = result?.requestKey !== requestKey;
+  const error = !loading && result?.key === filterKey ? result.error : '';
+  const hasMore = result?.key === filterKey && result.hasMore;
+  const moreRef = useRef(null);
 
   useEffect(() => {
-    let active = true;
-    loadThreads({ tab, status, language, order, limit }, session)
-      .then((data) => active && setResult({ key: filterKey, ...data }))
-      .catch(
-        (error) =>
-          active &&
-          setResult({
+    const controller = new AbortController();
+    loadHelpThreads(
+      { tab, status, language, order, page },
+      session,
+      controller.signal,
+    )
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setResult((current) => {
+          const previous =
+            page && current?.key === filterKey ? current.rows : [];
+          const merged = new Map(previous.map((row) => [row.id, row]));
+          for (const row of data.rows) merged.set(row.id, row);
+          return {
+            ...data,
+            rows: [...merged.values()],
             key: filterKey,
-            rows: [],
-            count: 0,
-            error: error.message,
-          }),
-      );
-    return () => {
-      active = false;
-    };
-  }, [tab, status, language, order, limit, session, filterKey, refresh]);
+            requestKey,
+            error: '',
+          };
+        });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setResult((current) => ({
+          key: filterKey,
+          requestKey,
+          rows: current?.key === filterKey ? current.rows : [],
+          count: current?.key === filterKey ? current.count : 0,
+          hasMore: true,
+          error: error.message,
+        }));
+      });
+    return () => controller.abort();
+  }, [
+    tab,
+    status,
+    language,
+    order,
+    page,
+    attempt,
+    filterKey,
+    requestKey,
+    session,
+  ]);
+
+  const loadMore = useCallback(() => {
+    if (loading) return;
+    setRequest({
+      key: filterKey,
+      page: error ? page : page + 1,
+      attempt: attempt + 1,
+    });
+  }, [loading, filterKey, error, page, attempt, setRequest]);
+
+  useEffect(() => {
+    if (
+      loading ||
+      error ||
+      !hasMore ||
+      !moreRef.current ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          loadMore();
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [loading, error, hasMore, loadMore]);
 
   function setFilter(name, value) {
+    setRequest(null);
     setParams((current) => {
       const next = new URLSearchParams(current);
       if (value) next.set(name, value);
@@ -108,104 +120,145 @@ export default function Help() {
     });
   }
 
-  async function toggleSolved(row) {
-    const { error } = await supabase.rpc('set_help_thread_solved', {
-      p_thread: row.id,
-      p_solved: !row.solved,
+  function updateThread(id, changes) {
+    // A state change may move this request out of the active filter. Reload from
+    // page zero so the exact total and subsequent pagination offsets stay valid.
+    if (status) {
+      setRequest({ key: filterKey, page: 0, attempt: attempt + 1 });
+    }
+    setResult((current) => {
+      if (current?.key !== filterKey) return current;
+      return {
+        ...current,
+        rows: current.rows.map((row) =>
+          row.id === id ? { ...row, ...changes } : row,
+        ),
+      };
     });
-    if (error) window.alert(error.message);
-    else setRefresh((value) => value + 1);
   }
 
   return (
     <main className="help-page">
-      <h1>Community help</h1>
-      <div className="help-tabs" role="group" aria-label="Type">
-        {[
-          ['help', 'Help requests'],
-          ['questions', 'Questions'],
-        ].map(([value, label]) => (
+      <header className="help-hero">
+        <h1>Help each other build.</h1>
+        <p>Share a fix or help someone get their program working.</p>
+      </header>
+      <section className="help-toolbar" aria-label="Filter community help">
+        <div className="help-filters">
+          <label>
+            Status
+            <select
+              aria-label="Status"
+              value={status}
+              onChange={(event) => setFilter('status', event.target.value)}
+            >
+              <option value="">Any status</option>
+              <option value="unanswered">Needs an answer</option>
+              <option value="answered">Answered · open</option>
+              <option value="solved">Closed</option>
+            </select>
+          </label>
+          <label>
+            Language
+            <select
+              aria-label="Language"
+              value={language}
+              onChange={(event) => setFilter('language', event.target.value)}
+            >
+              <option value="">All languages</option>
+              {Object.entries(HELP_LANGUAGES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Sort by
+            <select
+              aria-label="Order"
+              value={order}
+              onChange={(event) => setFilter('order', event.target.value)}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+        </div>
+        <span className="help-filter-count" role="status" aria-live="polite">
+          {result?.key !== filterKey
+            ? 'Counting requests…'
+            : error
+              ? 'Count unavailable'
+              : `${result.count?.toLocaleString()} ${result.count === 1 ? 'request' : 'requests'}`}
+        </span>
+      </section>
+      <div className="help-results-heading">
+        <h2>Help requests</h2>
+        {Boolean(status || language || order !== 'newest') && (
           <button
             type="button"
-            key={value}
-            aria-pressed={tab === value}
-            onClick={() => setFilter('tab', value)}
+            onClick={() => {
+              setRequest(null);
+              setParams({ tab });
+            }}
           >
-            {label}
+            Clear filters
           </button>
-        ))}
+        )}
       </div>
-      <div className="help-filters">
-        <select
-          aria-label="Status"
-          value={status}
-          onChange={(e) => setFilter('status', e.target.value)}
-        >
-          <option value="">Any status</option>
-          <option value="unanswered">Unanswered</option>
-          <option value="answered">Answered</option>
-          <option value="solved">Solved</option>
-        </select>
-        <select
-          aria-label="Language"
-          value={language}
-          onChange={(e) => setFilter('language', e.target.value)}
-        >
-          <option value="">All languages</option>
-          {Object.entries(LANGUAGES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Order"
-          value={order}
-          onChange={(e) => setFilter('order', e.target.value)}
-        >
-          <option value="newest">Newest</option>
-          <option value="oldest">Oldest</option>
-        </select>
-      </div>
-      {loading && <p role="status">Loading…</p>}
-      {!loading && result.error && <p role="alert">{result.error}</p>}
-      {!loading && !result.error && !result.rows.length && (
-        <p>Nothing matches these filters.</p>
-      )}
-      {!loading && (
+      {rows.length > 0 && (
         <ul className="help-list">
-          {result.rows.map((row) => (
-            <li key={row.id}>
-              <Link to={`/project/${row.project_id}?comment=${row.id}`}>
-                {row.projects.title}
-              </Link>
-              <p>{row.body ?? 'Open the program to read this post.'}</p>
-              <small>
-                {row.profiles?.username} · {timeAgo(row.created_at)}
-                {row.language && ` · ${LANGUAGES[row.language]}`} ·{' '}
-                {row.solved
-                  ? 'Solved'
-                  : row.answered
-                    ? 'Answered'
-                    : 'Unanswered'}
-              </small>
-              {session?.user.id === row.author_id && (
-                <button type="button" onClick={() => toggleSolved(row)}>
-                  {row.solved ? 'Reopen' : 'Mark solved'}
-                </button>
-              )}
+          {rows.map((row) => (
+            <li key={`${filterKey}:${row.id}`}>
+              <HelpThread
+                thread={row}
+                session={session}
+                onAnswered={(id) => updateThread(id, { answered: true })}
+                onSolved={(id, updated) => updateThread(id, updated)}
+              />
             </li>
           ))}
         </ul>
       )}
-      {!loading && result.rows.length < result.count && (
-        <button
-          type="button"
-          onClick={() => setPage({ key: filterKey, limit: limit + PAGE })}
+      {loading && (
+        <div
+          className="help-loading"
+          role="status"
+          aria-label="Loading help requests"
         >
-          Load more
-        </button>
+          {rows.length
+            ? 'Loading more requests…'
+            : Array.from({ length: Math.min(3, HELP_PAGE_SIZE) }, (_, i) => (
+                <div key={i} className="help-placeholder" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ))}
+        </div>
       )}
+      {error && (
+        <p className="help-action-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!loading && !error && !rows.length && (
+        <div className="help-empty">
+          <h3>No requests here yet</h3>
+          <p>Try a different status or language, or check back later.</p>
+        </div>
+      )}
+      <div className="help-load-more" ref={moreRef}>
+        {!loading && (hasMore || error) && (
+          <button type="button" className="button-secondary" onClick={loadMore}>
+            {error ? 'Retry' : 'Load more requests'}
+          </button>
+        )}
+        {!loading && !error && rows.length > 0 && !hasMore && (
+          <span>You’re all caught up.</span>
+        )}
+      </div>
     </main>
   );
 }
