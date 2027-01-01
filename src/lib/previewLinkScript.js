@@ -4,8 +4,22 @@ export const previewLinkScript = `document.addEventListener('click', function (e
   var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
   if (!link || link.hasAttribute('download')) return;
   var target = link.getAttribute('target');
-  if (target && target.toLowerCase() !== '_self') return;
   var href = link.getAttribute('href').trim();
+  var isWebLink = /^https?:\\/\\//i.test(href) || href.startsWith('//');
+  var isCloverCode =
+    isWebLink &&
+    (link.origin === new URL(document.baseURI).origin ||
+      link.hostname.toLowerCase() === 'clovercode.org' ||
+      link.hostname.toLowerCase().endsWith('.clovercode.org'));
+  if (target && target.toLowerCase() !== '_self') {
+    if (
+      isWebLink &&
+      !isCloverCode &&
+      !window.confirm("You're leaving this site and going to:\\n\\n" + link.href)
+    )
+      event.preventDefault();
+    return;
+  }
   if (href.charAt(0) === '#') {
     event.preventDefault();
     var fragment = href.slice(1);
@@ -25,7 +39,12 @@ export const previewLinkScript = `document.addEventListener('click', function (e
     if (destination) destination.scrollIntoView();
     return;
   }
-  if (!/^https?:\\/\\//i.test(href)) return;
+  if (!isWebLink) return;
   event.preventDefault();
+  if (
+    !isCloverCode &&
+    !window.confirm("You're leaving this site and going to:\\n\\n" + link.href)
+  )
+    return;
   window.open(link.href, '_blank', 'noopener');
 });`;

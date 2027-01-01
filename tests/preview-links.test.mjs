@@ -3,32 +3,40 @@ import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { previewLinkScript } from '../src/lib/previewLinkScript.js';
 
-test('external page links open outside the sandbox on a normal click', () => {
+function clickPreviewLink({ href, target, accepted = true }) {
   let handleClick;
+  let prompt;
   let opened;
+  let prevented = false;
+  const baseURI = 'https://clovercode.org/project/123';
+  const url = new URL(href, baseURI);
   const document = {
-    addEventListener(type, listener) {
-      assert.equal(type, 'click');
+    baseURI,
+    addEventListener(_type, listener) {
       handleClick = listener;
     },
   };
   const window = {
+    confirm(message) {
+      prompt = message;
+      return accepted;
+    },
     open(...args) {
       opened = args;
     },
   };
-  runInNewContext(previewLinkScript, { document, window });
-
   const link = {
-    href: 'https://example.com/page',
+    href: url.href,
+    origin: url.origin,
+    hostname: url.hostname,
     getAttribute(name) {
-      return name === 'href' ? 'https://example.com/page' : null;
+      if (name === 'href') return href;
+      if (name === 'target') return target;
+      return null;
     },
-    hasAttribute() {
-      return false;
-    },
+    hasAttribute: () => false,
   };
-  let prevented = false;
+  runInNewContext(previewLinkScript, { document, window, URL });
   handleClick({
     button: 0,
     target: { closest: () => link },
@@ -36,9 +44,84 @@ test('external page links open outside the sandbox on a normal click', () => {
       prevented = true;
     },
   });
+  return { prompt, opened, prevented };
+}
 
-  assert.equal(prevented, true);
-  assert.deepEqual(opened, ['https://example.com/page', '_blank', 'noopener']);
+test('external page links use the same confirmation as comment links', () => {
+  const result = clickPreviewLink({ href: 'https://example.com/page' });
+  assert.equal(
+    result.prompt,
+    "You're leaving this site and going to:\n\nhttps://example.com/page",
+  );
+  assert.deepEqual(result.opened, [
+    'https://example.com/page',
+    '_blank',
+    'noopener',
+  ]);
+  assert.equal(result.prevented, true);
+});
+
+test('canceling the off-site confirmation prevents navigation', () => {
+  const result = clickPreviewLink({
+    href: 'https://example.com/page',
+    accepted: false,
+  });
+  assert.equal(
+    result.prompt,
+    "You're leaving this site and going to:\n\nhttps://example.com/page",
+  );
+  assert.equal(result.opened, undefined);
+  assert.equal(result.prevented, true);
+});
+
+test('protocol-relative off-site links use the same confirmation', () => {
+  const result = clickPreviewLink({ href: '//example.com/page' });
+  assert.equal(
+    result.prompt,
+    "You're leaving this site and going to:\n\nhttps://example.com/page",
+  );
+  assert.deepEqual(result.opened, [
+    'https://example.com/page',
+    '_blank',
+    'noopener',
+  ]);
+});
+
+test('CloverCode links open without an off-site confirmation', () => {
+  const result = clickPreviewLink({
+    href: 'https://clovercode.org/project/456',
+  });
+  assert.equal(result.prompt, undefined);
+  assert.deepEqual(result.opened, [
+    'https://clovercode.org/project/456',
+    '_blank',
+    'noopener',
+  ]);
+});
+
+test('off-site links with their own target confirm before native navigation', () => {
+  const canceled = clickPreviewLink({
+    href: 'https://example.com/page',
+    target: '_blank',
+    accepted: false,
+  });
+  assert.equal(
+    canceled.prompt,
+    "You're leaving this site and going to:\n\nhttps://example.com/page",
+  );
+  assert.equal(canceled.prevented, true);
+  assert.equal(canceled.opened, undefined);
+
+  const accepted = clickPreviewLink({
+    href: 'https://example.com/page',
+    target: '_blank',
+  });
+  assert.equal(
+    accepted.prompt,
+    "You're leaving this site and going to:\n\nhttps://example.com/page",
+  );
+  assert.equal(accepted.prevented, false);
+  assert.equal(accepted.opened, undefined);
 });
 
 test('local links and links with their own target keep native preview behavior', () => {
@@ -80,7 +163,7 @@ test('local links and links with their own target keep native preview behavior',
   };
 
   assert.equal(click('about.html'), false);
-  assert.equal(click('https://example.com/page', '_blank'), false);
+  assert.equal(click('about.html', '_blank'), false);
   assert.equal(opened, undefined);
 });
 

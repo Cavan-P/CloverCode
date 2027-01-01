@@ -661,7 +661,7 @@ window.addEventListener('message', async event => {
           .replace(/"/g, '&quot;');
         const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" srcdoc="${srcdoc}"></iframe>`;
+<iframe sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-modals" srcdoc="${srcdoc}"></iframe>`;
         let previewUrl;
 
         if (
@@ -891,7 +891,7 @@ window.addEventListener('message', async event => {
         ref={previewFrameRef}
         title="Project preview"
         tabIndex={0}
-        sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+        sandbox="allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-modals"
         srcDoc={previewDoc}
         style={{
           width: scaleCanvasToFit ? '100%' : viewportWidth,
