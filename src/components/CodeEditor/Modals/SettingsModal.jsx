@@ -20,6 +20,7 @@ export default function SettingsModal({
   saveSettings,
   closeSettings,
   deleteProject,
+  deleteContest,
   settingTitle,
   setSettingTitle,
   settingHidden,
@@ -278,6 +279,16 @@ export default function SettingsModal({
                   disabled={settingSaving || settingDeleting}
                 >
                   {settingDeleting ? 'Deleting…' : 'Delete project'}
+                </button>
+              )}
+              {settingContest && (
+                <button
+                  className="contest-delete-button"
+                  type="button"
+                  onClick={deleteContest}
+                  disabled={settingSaving || settingDeleting}
+                >
+                  {settingDeleting ? 'Deleting…' : 'Delete contest'}
                 </button>
               )}
 

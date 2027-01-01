@@ -41,6 +41,7 @@ export default function Entries({ project, contestData }) {
       contestNow >= new Date(contestData.contest.start_date).getTime()) &&
     (!contestData.contest.end_date ||
       contestNow <= new Date(contestData.contest.end_date).getTime());
+  const canRemoveEntries = project?.author_id === session?.user.id;
 
   /**
    * Removes the user's entry from the current contest.
@@ -248,6 +249,18 @@ export default function Entries({ project, contestData }) {
                       >
                         {author?.username || 'Member'}
                       </Link>
+                      {canRemoveEntries && (
+                        <button
+                          className="button-secondary contest-remove-entry"
+                          type="button"
+                          disabled={removingEntryId === entry.id}
+                          onClick={() => removeContestEntry(entry.id)}
+                        >
+                          {removingEntryId === entry.id
+                            ? 'Removing...'
+                            : 'Remove from contest'}
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

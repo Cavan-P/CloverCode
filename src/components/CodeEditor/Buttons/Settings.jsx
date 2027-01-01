@@ -43,6 +43,7 @@ export default function Settings({
   const [settingCanvasHeight, setSettingCanvasHeight] = useState('400');
   const [settingSaving, setSettingSaving] = useState(false);
   const [settingDeleting, setSettingDeleting] = useState(false);
+  const [settingContestDelete, setContestDelete] = useState(false);
   const [settingError, setSettingError] = useState('');
   const [settingContest, setSettingContest] = useState(null);
   const [settingContestDescription, setSettingContestDescription] =
@@ -279,6 +280,52 @@ export default function Settings({
     }
   }
 
+  async function deleteContest() {
+    if (!settingContest) return;
+    if (session?.user.id !== project.author_id) {
+      setSettingError('Only the project owner can remove a contest');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Remove "${project.title}" as a contest? This does NOT remove it as a project, but removes contest-specific features. Entries not be associated with it anymore, but will not be deleted`,
+      )
+    )
+      return;
+
+    try {
+      const { data, error: deleteError } = await supabase
+        .from('projects')
+        .delete()
+        .eq('id', project.id)
+        .eq('author_id', session.user.id)
+        .select('id')
+        .maybeSingle();
+
+      if (deleteError) throw new Error(deleteError.message);
+      if (!data) throw new Error('The project could not be deleted.');
+
+      if (project.code_storage === 'spektor') {
+        try {
+          await deleteProjectCode(project.id, session);
+        } catch (storageError) {
+          console.warn('Project code cleanup failed:', storageError);
+        }
+      }
+
+      setSettingOpen(false);
+      navigate('/browse');
+    } catch (deleteError) {
+      setSettingError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : String(deleteError),
+      );
+    } finally {
+      setContestDelete(false);
+    }
+  }
+
   if (!project || !session) return null;
   const isOwner = session?.user.id === project.author_id;
   const isContributor = Boolean(
@@ -320,6 +367,7 @@ export default function Settings({
           saveSettings={saveSettings}
           closeSettings={closeSettings}
           deleteProject={deleteProject}
+          deleteContest={deleteContest}
           settingTitle={settingTitle}
           setSettingTitle={setSettingTitle}
           settingHidden={settingHidden}

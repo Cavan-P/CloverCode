@@ -11,7 +11,14 @@ function formatDate(date) {
   }).format(new Date(date));
 }
 
-export default function ContestCard({ contest, onSubmitEntry, canSubmit }) {
+export default function ContestCard({
+  contest,
+  onSubmitEntry,
+  canSubmit,
+  canRemove,
+  removing,
+  onRemove,
+}) {
   const project = contest.projects;
   const author = first(project?.profiles);
   const collaborators = (project?.project_contributors ?? [])
@@ -74,6 +81,16 @@ export default function ContestCard({ contest, onSubmitEntry, canSubmit }) {
                 ? 'Submission opens soon'
                 : 'Submissions closed'}
             </span>
+          )}
+          {canRemove && (
+            <button
+              className="button-secondary contest-remove"
+              type="button"
+              disabled={removing}
+              onClick={() => onRemove?.(contest)}
+            >
+              {removing ? 'Removing...' : 'Remove'}
+            </button>
           )}
         </div>
       </div>
