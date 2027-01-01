@@ -33,11 +33,12 @@ export const previewLinkScript = `document.addEventListener('click', function (e
     } catch {
       fragment = href.slice(1);
     }
-    window.location.hash = fragment;
-    var destination = document.getElementById(fragment) ||
-      document.getElementsByName(fragment)[0];
-    if (destination) destination.scrollIntoView();
+    var destination = document.getElementById(fragment) || document.getElementsByName(fragment)[0];
+    console.log('anchor', fragment, !!destination, document.documentElement.scrollHeight, window.innerHeight);
+    if (destination)
+      window.scrollTo(0, destination.getBoundingClientRect().top + window.scrollY);
     return;
+    
   }
   if (!isWebLink) return;
   event.preventDefault();
