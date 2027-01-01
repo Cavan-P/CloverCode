@@ -744,6 +744,7 @@ export default function CodeEditor({
         previewRef,
         cppRef,
         pythonRef,
+        rubyRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,

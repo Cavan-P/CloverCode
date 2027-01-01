@@ -117,7 +117,8 @@ export default async function saveProgram(data) {
         ? data.pythonRef?.current?.captureThumbnail() ||
           cppThumbnail(editedFiles, entryFile)
         : projectType === 'ruby'
-          ? cppThumbnail(editedFiles, entryFile)
+          ? data.rubyRef?.current?.captureThumbnail() ||
+            cppThumbnail(editedFiles, entryFile)
           : projectType === 'cpp'
             ? data.cppRef?.current?.captureThumbnail() ||
               cppThumbnail(editedFiles, entryFile)

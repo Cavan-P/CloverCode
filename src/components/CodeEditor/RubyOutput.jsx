@@ -88,7 +88,11 @@ const RubyOutput = forwardRef(function RubyOutput(
     setStatus(STATUS[result.status]);
   }
 
-  useImperativeHandle(ref, () => ({ run }));
+  function captureThumbnail() {
+    return drawn.current ? canvas.current.toDataURL('image/png') : null;
+  }
+
+  useImperativeHandle(ref, () => ({ run, captureThumbnail }));
 
   return (
     <div className="python-output">
