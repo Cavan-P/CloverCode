@@ -1,4 +1,3 @@
-// A small pixel animation studio built with HTML, CSS, and JavaScript.
 export const arcadeStarter = [
   {
     name: 'index.html',
@@ -7,240 +6,285 @@ export const arcadeStarter = [
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pixel studio</title>
+  <title>Little Creature</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Pixel studio</h1>
-      <button id="play" aria-pressed="false">Play animation</button>
-    </header>
-    <div id="pixels" aria-label="Pixel drawing canvas"></div>
-    <div class="tools">
-      <div id="palette" aria-label="Paint colors"></div>
-      <button id="erase" aria-pressed="false">Eraser</button>
-    </div>
-    <footer>
-      <div id="frames" aria-label="Animation frames"></div>
-      <button id="remix">Remix</button>
-      <button id="clear">Clear frame</button>
-    </footer>
-    <p>Paint a pixel, switch frames, then press play.</p>
-  </main>
+  <p id="speech" role="status">Hi! I'm Bloop.</p>
+
+  <button id="creature" aria-label="Poke the creature">
+    <span class="horn"></span>
+    <span class="horn"></span>
+    <span class="body">
+      <span class="eyes">
+        <span class="eye"><span class="pupil"></span></span>
+        <span class="eye"><span class="pupil"></span></span>
+      </span>
+      <span class="mouth"></span>
+    </span>
+    <span class="foot"></span>
+    <span class="foot"></span>
+    <span class="snore">z Z z</span>
+  </button>
+
+  <p class="hint">Move around, give it a poke, or let it nap.</p>
   <script src="script.js"></script>
 </body>
 </html>`,
   },
   {
     name: 'style.css',
-    content: `/* Change the palette in script.js, or style your studio here. */
+    content: `/* Click a color to change it and give your creature a new look. */
+:root {
+  --room: #ffd98a;
+  --skin: #5468d4;
+  --belly: #8fa0f5;
+  --horns: #f2703f;
+  --ink: #262245;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  min-height: 100vh;
   margin: 0;
-  background: #171b29;
-  color: #e9edf7;
+  padding: 20px;
+  background: var(--room);
+  color: var(--ink);
   font-family: system-ui, sans-serif;
 }
 
-main {
-  max-width: 420px;
-  margin: auto;
-  padding: 18px;
-}
-
-header, .tools, footer, #palette, #frames {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-header, .tools {
-  justify-content: space-between;
-}
-
-h1 {
+#speech {
   margin: 0;
-  font-size: 20px;
-  letter-spacing: -1px;
+  padding: 12px 18px;
+  border-radius: 18px 18px 18px 4px;
+  background: white;
+  font-size: 17px;
+  font-weight: 600;
 }
 
-button {
-  padding: 7px 9px;
-  border: 1px solid #49506c;
-  border-radius: 6px;
-  background: #252b40;
-  color: #e9edf7;
-  font: 11px system-ui, sans-serif;
-  cursor: pointer;
+.hint {
+  margin: 0;
+  font-size: 13px;
 }
 
-button:hover, button[aria-pressed="true"] {
-  border-color: #b5a2ed;
-  background: #3c365b;
-}
-
-button:focus-visible {
-  outline: 2px solid #b5a2ed;
-  outline-offset: 2px;
-}
-
-#pixels {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
-  width: min(100%, 260px);
-  margin: 18px auto;
-  padding: 8px;
-  border: 1px solid #49506c;
-  border-radius: 10px;
-  background: #111522;
-  touch-action: none;
-}
-
-.pixel {
+#creature {
+  position: relative;
+  width: 210px;
+  height: 200px;
   padding: 0;
-  aspect-ratio: 1;
   border: 0;
-  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+  transform-origin: bottom;
 }
 
-#palette button {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 2px solid transparent;
+#creature:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 14px;
 }
 
-#palette button[aria-pressed="true"] {
-  border-color: white;
+#creature span {
+  display: block;
 }
 
-footer {
-  flex-wrap: wrap;
-  margin-top: 14px;
+/* Try other numbers in border-radius to change its shape. */
+#creature .body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 42% 42% / 62% 62% 36% 36%;
+  background: radial-gradient(circle at 50% 105%, var(--belly) 38%, var(--skin) 39%);
+  transform-origin: bottom;
+  animation: breathe 3s ease-in-out infinite;
 }
 
-#frames {
-  margin-right: auto;
+@keyframes breathe {
+  50% { transform: scale(1.03, 0.96); }
 }
 
-p {
-  margin: 14px 0 0;
-  color: #aab2cc;
-  font-size: 11px;
-  text-align: center;
+#creature .horn {
+  position: absolute;
+  top: -18px;
+  left: 38px;
+  width: 34px;
+  height: 60px;
+  border-radius: 100% 0 0 0;
+  background: var(--horns);
+  transform: rotate(-14deg);
+}
+
+#creature .horn + .horn {
+  left: auto;
+  right: 38px;
+  transform: scaleX(-1) rotate(-14deg);
+}
+
+#creature .foot {
+  position: absolute;
+  bottom: -12px;
+  left: 42px;
+  width: 48px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--horns);
+}
+
+#creature .foot + .foot {
+  left: auto;
+  right: 42px;
+}
+
+#creature .eyes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 56px;
+}
+
+#creature .eye {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.12s;
+}
+
+#creature .pupil {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, white 18%, var(--ink) 20%);
+}
+
+#creature .mouth {
+  width: 38px;
+  height: 18px;
+  margin: 12px auto 0;
+  border-radius: 0 0 40px 40px;
+  background: var(--ink);
+  transition: 0.2s;
+}
+
+#creature .snore {
+  position: absolute;
+  top: -30px;
+  right: -14px;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+#creature.blink .eye, #creature.asleep .eye {
+  transform: scaleY(0.1);
+}
+
+#creature.poked .mouth {
+  width: 30px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+#creature.asleep .mouth {
+  width: 16px;
+  height: 8px;
+}
+
+#creature.asleep .snore {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #creature .body { animation: none; }
 }`,
   },
   {
     name: 'script.js',
-    content: `// Each frame is an 8 x 8 array. Try adding your own colors!
-const colors = ['#96d6bb', '#b5a2ed', '#f4bc87', '#ec89ad'];
-const blank = '#242c42';
-const pattern = [
-  '00100100',
-  '00011000',
-  '00111100',
-  '01111110',
-  '11011011',
-  '11111111',
-  '00100100',
-  '01000010'
+    content: `//Teach your creature to say something new!
+const sayings = [
+  'Hey, that tickles!',
+  'Boop!',
+  'Do it again!',
+  'I was using that spot.',
+  'Got any snacks?'
 ];
-let frames = [];
-let frame = 0;
-let paint = colors[0];
-let playing = false;
-const canvas = document.querySelector('#pixels');
-const palette = document.querySelector('#palette');
-const frameButtons = document.querySelector('#frames');
-const play = document.querySelector('#play');
-const erase = document.querySelector('#erase');
+const napTime = 6; //seconds of quiet before it falls asleep
 
-function remix() {
-  const color = colors[Math.floor(Math.random() * colors.length)];
-  frames = [0, 1, 2].map(step => Array.from({ length: 64 }, (_, index) => {
-    const row = Math.floor(index / 8);
-    const column = index % 8;
-    const wave = row > 5 ? (column + step) % 8 : column;
-    return pattern[row][wave] === '1' ? color : blank;
-  }));
+const creature = document.querySelector('#creature');
+const speech = document.querySelector('#speech');
+const eyes = document.querySelectorAll('.eye');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let napTimer;
+let pokeTimer;
+let pokes = 0;
+
+function wakeUp() {
+  if (creature.classList.contains('asleep')) {
+    creature.classList.remove('asleep');
+    speech.textContent = 'Huh? I was awake!';
+  }
+  //Every time something happens, start the nap countdown over.
+  clearTimeout(napTimer);
+  napTimer = setTimeout(() => {
+    creature.classList.add('asleep');
+    speech.textContent = 'Zzz... cookies... zzz...';
+  }, napTime * 1000);
 }
 
-function setPlaying(value) {
-  playing = value;
-  play.textContent = playing ? 'Pause animation' : 'Play animation';
-  play.setAttribute('aria-pressed', String(playing));
+function lookAt(x, y){
+  for (const eye of eyes) {
+    const box = eye.getBoundingClientRect();
+    const across = x - (box.left + box.width / 2);
+    const down = y - (box.top + box.height / 2);
+    const angle = Math.atan2(down, across);
+    const reach = Math.min(12, Math.hypot(across, down) / 6);
+    eye.firstElementChild.style.transform = 'translate(' +
+      Math.cos(angle) * reach + 'px, ' + Math.sin(angle) * reach + 'px)';
+  }
 }
 
-const pixels = Array.from({ length: 64 }, (_, index) => {
-  const pixel = document.createElement('button');
-  pixel.className = 'pixel';
-  pixel.setAttribute('aria-label', 'Paint pixel ' + (index + 1));
-  const draw = () => {
-    setPlaying(false);
-    frames[frame][index] = paint;
-    render();
-  };
-  pixel.addEventListener('click', draw);
-  pixel.addEventListener('pointerenter', event => {
-    if (event.buttons === 1) draw();
-  });
-  canvas.append(pixel);
-  return pixel;
+document.addEventListener('pointermove', event => {
+  wakeUp();
+  lookAt(event.clientX, event.clientY);
 });
 
-colors.forEach(color => {
-  const swatch = document.createElement('button');
-  swatch.style.background = color;
-  swatch.setAttribute('aria-label', 'Paint ' + color);
-  swatch.addEventListener('click', () => { paint = color; render(); });
-  palette.append(swatch);
+creature.addEventListener('click', () => {
+  wakeUp();
+  speech.textContent = sayings[pokes % sayings.length];
+  pokes++;
+
+  creature.classList.add('poked');
+  clearTimeout(pokeTimer);
+  pokeTimer = setTimeout(() => creature.classList.remove('poked'), 500);
+
+  if (calm) return;
+  creature.animate([
+    //squash, stretch, then wobble back to normal
+    { transform: 'scale(1, 1)' },
+    { transform: 'scale(1.25, 0.7)' },
+    { transform: 'scale(0.88, 1.15)' },
+    { transform: 'scale(1.06, 0.95)' },
+    { transform: 'scale(1, 1)' }
+  ], { duration: 550, easing: 'ease-out' });
 });
 
-[0, 1, 2].forEach(index => {
-  const button = document.createElement('button');
-  button.textContent = index + 1;
-  button.setAttribute('aria-label', 'Edit frame ' + (index + 1));
-  button.addEventListener('click', () => {
-    setPlaying(false);
-    frame = index;
-    render();
-  });
-  frameButtons.append(button);
-});
-
-function render() {
-  pixels.forEach((pixel, index) => { pixel.style.background = frames[frame][index]; });
-  Array.from(frameButtons.children).forEach((button, index) => {
-    button.setAttribute('aria-pressed', String(index === frame));
-  });
-  Array.from(palette.children).forEach((button, index) => {
-    button.setAttribute('aria-pressed', String(colors[index] === paint));
-  });
-  erase.setAttribute('aria-pressed', String(paint === blank));
+function blink(){
+  creature.classList.add('blink');
+  setTimeout(() => creature.classList.remove('blink'), 130);
+  setTimeout(blink, 1500 + Math.random() * 3500);
 }
 
-play.addEventListener('click', () => setPlaying(!playing));
-erase.addEventListener('click', () => { paint = blank; render(); });
-document.querySelector('#clear').addEventListener('click', () => {
-  setPlaying(false);
-  frames[frame].fill(blank);
-  render();
-});
-document.querySelector('#remix').addEventListener('click', () => {
-  remix();
-  render();
-});
-setInterval(() => {
-  if (!playing) return;
-  frame = (frame + 1) % frames.length;
-  render();
-}, 220);
-remix();
-render();`,
+setTimeout(blink, 2000);
+wakeUp();`,
   },
 ];
