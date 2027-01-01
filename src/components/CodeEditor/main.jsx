@@ -160,7 +160,7 @@ export default function CodeEditor({
   setProject,
   projectTab,
   setProjectTab,
-  currentUserId,
+  currentUserId: providedUserId,
   helpRequestCallbackRef,
   setProjectActionError,
   documentation,
@@ -168,11 +168,13 @@ export default function CodeEditor({
   contestRules,
 }) {
   const { session } = useAuth();
+  const currentUserId = providedUserId ?? session?.user.id;
   const navigate = useNavigate();
   const projectType = getProjectType(project);
   const isShaderMode = projectType === 'shader';
   const isWatMode = projectType === 'wat';
   const isCppMode = projectType === 'cpp';
+  const isPythonMode = projectType === 'python';
   const canReorderFiles = projectType === 'html';
   const orderFiles = canReorderFiles ? keepEntryFirst : sortFilesForTabs;
   const editorReady = Boolean(project);
@@ -223,6 +225,7 @@ export default function CodeEditor({
   const previewRef = useRef(null);
   // Separate, because previewRef users expect the sandboxed preview's methods.
   const cppRef = useRef(null);
+  const pythonRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -585,7 +588,11 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function renameFile(oldName, rawNewName) {
-    const extensionError = validateProjectFileName(projectType, rawNewName, 'rename');
+    const extensionError = validateProjectFileName(
+      projectType,
+      rawNewName,
+      'rename',
+    );
     if (extensionError) return extensionError;
 
     if (oldName.toLowerCase() === entryFile.toLowerCase()) {
@@ -706,6 +713,7 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function restartProgram() {
+    if (isPythonMode) return void pythonRef.current?.run();
     flushPreview(previewInput);
     setPreviewVersion((version) => version + 1);
   }
@@ -732,6 +740,7 @@ export default function CodeEditor({
 
         previewRef,
         cppRef,
+        pythonRef,
         editorTitle,
         liveCode: buildPreviewCode(previewInput),
         editedSource,
@@ -830,7 +839,8 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          setAutoPreview:
+            isCppMode || isPythonMode ? undefined : setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -839,6 +849,7 @@ export default function CodeEditor({
           previewVersion,
           previewRef,
           cppRef,
+          pythonRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -849,7 +860,7 @@ export default function CodeEditor({
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
           lockedFileNames: isShaderMode
             ? ['image.glsl']
-            : isWatMode || isCppMode
+            : isWatMode || isCppMode || isPythonMode
               ? [entryFile]
               : [],
           allowFileAdd: true,
@@ -893,7 +904,8 @@ export default function CodeEditor({
       >
         <ActionBar
           data={{
-            project,
+            project: { ...project, title: editorTitle },
+            currentUserId,
             setProject,
             projectTab,
             setProjectTab,

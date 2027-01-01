@@ -1,9 +1,14 @@
 import { CPP_FILE_ERROR, CPP_FILE_RE } from './cppProject.js';
+import { PYTHON_FILE_ERROR, PYTHON_FILE_RE } from './pythonProject.js';
 
 const PROJECT_FILE_RULES = {
   shader: {
     extension: /\.glsl$/i,
     error: 'Shader passes must use the .glsl file extension.',
+  },
+  python: {
+    extension: PYTHON_FILE_RE,
+    error: PYTHON_FILE_ERROR,
   },
   cpp: {
     extension: CPP_FILE_RE,

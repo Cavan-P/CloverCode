@@ -49,10 +49,70 @@ function objectPath(projectId) {
 async function storageError(response) {
   const detail = await response.json().catch(() => null);
   const error = new Error(
-    detail?.error || `Project storage request failed (${response.status}).`,
+    detail?.error?.message ||
+      detail?.error ||
+      `Project storage request failed (${response.status}).`,
   );
   error.status = response.status;
   return error;
+}
+
+// V1 objects belong to the signed-in account. V2 checks membership and
+// resolves the author's canonical object for both reads and writes.
+function contributorPath(projectId) {
+  return `${STORAGE_BASE}/api/v2/projects/${encodeURIComponent(projectId)}/code`;
+}
+
+export async function getContributorCode(projectId, session) {
+  if (!session?.access_token) throw new Error('Sign in to open this project.');
+  const response = await fetch(contributorPath(projectId), {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    cache: 'no-store',
+  });
+  if (!response.ok) throw await storageError(response);
+  const bytes = await response.arrayBuffer();
+  let codeEtag = response.headers.get('ETag');
+  if (!codeEtag) {
+    // Cross-origin responses can hide ETag. Spektor uses the quoted SHA-256
+    // of the original bytes, including whitespace and non-ASCII characters.
+    const hash = await crypto.subtle.digest('SHA-256', bytes);
+    codeEtag =
+      '"' +
+      Array.from(new Uint8Array(hash), (b) =>
+        b.toString(16).padStart(2, '0'),
+      ).join('') +
+      '"';
+  }
+  return { code: JSON.parse(new TextDecoder().decode(bytes)), codeEtag };
+}
+
+export async function putContributorCode(projectId, code, session, codeEtag) {
+  if (!session?.access_token)
+    throw new Error('Sign in before saving this program.');
+  if (!codeEtag)
+    throw new Error(
+      'Missing project revision. Copy your edits before reloading.',
+    );
+  const response = await fetch(contributorPath(projectId), {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      'If-Match': codeEtag,
+    },
+    body: JSON.stringify(code),
+  });
+  if (response.status === 412)
+    throw new Error(
+      'Someone else saved changes. Copy your edits before reloading the latest version.',
+    );
+  if (!response.ok) throw await storageError(response);
+  const { etag } = await response.json();
+  if (!etag)
+    throw new Error(
+      'Could not confirm the saved revision. Copy your edits before reloading.',
+    );
+  return etag;
 }
 
 /**

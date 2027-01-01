@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProcessingDocumentation from './ProcessingDocumentation';
 import CppDocumentation from './CppDocumentation';
+import PythonDocumentation from './PythonDocumentation';
 import WATDocumentation from './WATDocumentation';
 import OfficialDocumentation from './OfficialDocumentation';
 import {
@@ -20,6 +21,7 @@ const sectionComponents = {
   processingjs: ProcessingDocumentation,
   wat: WATDocumentation,
   cpp: CppDocumentation,
+  python: PythonDocumentation,
 };
 
 /**

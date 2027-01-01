@@ -12,9 +12,21 @@ import SpinOffIcon from '../../../assets/fork.svg?react';
  * @memberof module:components/CodeEditor/SpinoffButton~
  * @returns {JSX.Element|null}
  */
-export default function SpinoffButton({ project, editorReady, saveProgram }) {
+export default function SpinoffButton({
+  project,
+  currentUserId,
+  editorReady,
+  saveProgram,
+}) {
   if (!project) return null;
-  if (!project.is_published) return null;
+  const isOwner = Boolean(currentUserId && project.author_id === currentUserId);
+  const isContributor = Boolean(
+    currentUserId &&
+    project.project_contributors?.some(
+      (contributor) => contributor.user_id === currentUserId,
+    ),
+  );
+  if (!project.is_published && !isOwner && !isContributor) return null;
 
   return (
     <button

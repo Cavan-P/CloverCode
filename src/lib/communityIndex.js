@@ -5,9 +5,20 @@
  */
 const isThread = (row) => ['help', 'questions'].includes(row.category);
 
-export function projectLanguage(code) {
-  if (['cpp', 'wat', 'shader'].includes(code?.kind)) return code.kind;
-  return { multifile: 'web', pjs: 'pjs', single: 'js' }[code?.format] ?? null;
+export function projectLanguage(code, type) {
+  if (['cpp', 'wat', 'shader', 'python'].includes(code?.kind)) return code.kind;
+  if (['cpp', 'wat', 'shader', 'python'].includes(type)) return type;
+  if (['pjs', 'p5', 'ctx2d'].includes(code?.renderer)) return code.renderer;
+  if (code?.format === 'multifile' || type === 'html') return 'web';
+  const source = typeof code === 'string' ? code : code?.source || '';
+  if (/processing\.js|runPJS\(Program|^\/\/\/renderer:pjs/m.test(source))
+    return 'pjs';
+  if (/^\/\/\/renderer:ctx2d/m.test(source)) return 'ctx2d';
+  return type === 'js' || code?.format === 'pjs'
+    ? 'p5'
+    : code?.format === 'single'
+      ? 'js'
+      : null;
 }
 
 async function quietly(work) {
@@ -38,7 +49,7 @@ function indexThread(client, project, row, userId) {
         project_id: project.id,
         author_id: userId,
         category: row.category,
-        language: projectLanguage(project.code),
+        language: projectLanguage(project.code, project.type),
         created_at: row.createdAt ?? row.created_at,
       },
       { onConflict: 'id', ignoreDuplicates: true },

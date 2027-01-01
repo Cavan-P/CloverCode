@@ -17618,6 +17618,11 @@
       curElement.setAttribute("tabindex", 0);
     }
 
+    // Prevent the default scroll behavior on the canvas element to avoid interfering with custom mouse wheel handling
+    attachEventHandler(curElement, 'wheel', function(e) {
+      e.preventDefault();
+    });
+
     function getKeyCode(e) {
       var code = e.which || e.keyCode;
       switch (code) {
