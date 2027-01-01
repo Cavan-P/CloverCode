@@ -113,7 +113,7 @@ function HtmlDemo({ active }) {
     setSettledFiles(starterFiles);
     setActiveFileName('index.html');
     setPreviewEntry('index.html');
-    setEditorTitle('Pixel studio');
+    setEditorTitle('Little Creature');
     setPreviewVersion((value) => value + 1);
     setNotice('Fresh canvas. Try something new!');
   }

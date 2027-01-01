@@ -241,7 +241,7 @@ function wakeUp() {
   }, napTime * 1000);
 }
 
-function lookAt(x, y) {
+function lookAt(x, y){
   for (const eye of eyes) {
     const box = eye.getBoundingClientRect();
     const across = x - (box.left + box.width / 2);
@@ -268,7 +268,8 @@ creature.addEventListener('click', () => {
   pokeTimer = setTimeout(() => creature.classList.remove('poked'), 500);
 
   if (calm) return;
-  creature.animate([ //squash, stretch, then wobble back to normal
+  creature.animate([
+    //squash, stretch, then wobble back to normal
     { transform: 'scale(1, 1)' },
     { transform: 'scale(1.25, 0.7)' },
     { transform: 'scale(0.88, 1.15)' },
@@ -277,7 +278,7 @@ creature.addEventListener('click', () => {
   ], { duration: 550, easing: 'ease-out' });
 });
 
-function blink() {
+function blink(){
   creature.classList.add('blink');
   setTimeout(() => creature.classList.remove('blink'), 130);
   setTimeout(blink, 1500 + Math.random() * 3500);
