@@ -973,6 +973,7 @@ export default function CodeEditor({
         <ActionBar
           data={{
             project,
+            currentUserId,
             setProject,
             projectTab,
             setProjectTab,
