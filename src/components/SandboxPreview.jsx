@@ -286,6 +286,11 @@ window.addEventListener('message', async event => {
       const scale = Math.min(thumbnail.width / source.width, thumbnail.height / source.height);
       const drawWidth = source.width * scale;
       const drawHeight = source.height * scale;
+      context.fillStyle = '#fff';
+      context.fillRect(
+        (thumbnail.width - drawWidth) / 2, (thumbnail.height - drawHeight) / 2,
+        drawWidth, drawHeight
+      );
       context.drawImage(
         source,
         0, 0, source.width, source.height,
