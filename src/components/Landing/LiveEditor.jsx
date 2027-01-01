@@ -454,6 +454,72 @@ function draw(){
 
 draw();
 `,
+  python: `# HIT RESTART OR RUN
+# SPAM RESTART OR RUN FOR INFINITE COOLNESS (generates a new one each time)
+
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.collections import PolyCollection
+
+# set to a number to recreate a picture
+SEED = random.randrange(1_000_000)  
+random.seed(SEED)
+
+# higher = smaller tiles
+LEVEL = random.choice([4, 5])       
+PHI = (1 + 5 ** 0.5) / 2
+
+PALETTES = [
+    ["#0b132b", "#ff5d73", "#ffd166", "#06d6a0", "#f8f4e3"],
+    ["#1d3557", "#e63946", "#f1faee", "#a8dadc", "#ffb703"],
+    ["#2b2d42", "#ef233c", "#edf2f4", "#8d99ae", "#fca311"],
+    ["#10002b", "#7b2cbf", "#ff9e00", "#e0aaff", "#00f5d4"],
+]
+colors = random.sample(random.choice(PALETTES), 5)
+groups = [colors[:3], colors[3:]]   # thin tiles, thick tiles
+
+# Start with a wheel of 10 triangles (points are complex numbers)
+triangles = []
+for i in range(10):
+    b = 5.2 * np.exp(1j * (2 * i - 1) * np.pi / 10)
+    c = 5.2 * np.exp(1j * (2 * i + 1) * np.pi / 10)
+    if i % 2 == 0:
+        b, c = c, b
+    triangles.append((0, 0j, b, c))
+
+# Repeatedly split each triangle into smaller ones
+for _ in range(LEVEL):
+    smaller = []
+    for kind, a, b, c in triangles:
+        if kind == 0:
+            p = a + (b - a) / PHI
+            smaller += [(0, c, p, b), (1, p, c, a)]
+        else:
+            q = b + (a - b) / PHI
+            r = b + (c - b) / PHI
+            smaller += [(1, r, c, a), (1, q, r, b), (0, r, q, a)]
+    triangles = smaller
+
+# Color in rings around the center to keep the symmetry
+chosen, shapes, fills = {}, [], []
+for kind, a, b, c in triangles:
+    key = (kind, round(abs(b + c) / 2, 3))
+    if key not in chosen:
+        chosen[key] = random.choice(groups[kind])
+    shapes.append([(z.real, z.imag) for z in (a, b, c)])
+    fills.append(chosen[key])
+
+fig, ax = plt.subplots(figsize=(7.2, 6), dpi=200)
+ax.add_collection(PolyCollection(shapes, facecolors=fills, edgecolors=fills,linewidths=0.3, antialiaseds=False))
+ax.set_xlim(-3.6, 3.6)
+ax.set_ylim(-3, 3)
+ax.set_aspect("equal")
+ax.axis("off")
+ax.set_title(f"#{SEED}")
+plt.tight_layout(pad=0.2)
+plt.show()
+`,
 };
 
 function SketchDemo({ initialRenderer, active }) {
@@ -565,13 +631,102 @@ function SketchDemo({ initialRenderer, active }) {
   );
 }
 
+function PythonDemo({ active }) {
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const [source, setSource] = useState(sketches['python']);
+  const files = useMemo(() => [{ name: 'main.py', content: source }], [source]);
+  const [title, setTitle] = useState('Penrose Tiling');
+  const [notice, setNotice] = useState(
+    'Play in the preview, or change the code to make it yours.',
+  );
+  const previewRef = useRef(null);
+  const pythonRef = useRef(null);
+  const input = useMemo(
+    () => ({
+      editedSource: source,
+      files,
+      projectType: 'python',
+      projectKey: 'python',
+      canvasWidth: 420,
+      canvasHeight: 420,
+      editorTitle: title,
+      pyRenderer: 'python',
+    }),
+    [source, files, title],
+  );
+  const [settled, flushPreview] = useLivePreview(input, previewRef);
+  const code = useMemo(
+    () => ({
+      format: 'single',
+      source: settled.editedSource,
+    }),
+    [settled],
+  );
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>A live sketch you can change.</span>
+        <button
+          type="button"
+          className="landing-text-button"
+          onClick={() => {
+            setSource(sketches.python);
+            flushPreview({ ...input, editedSource: sketches.python });
+            setPreviewVersion((version) => version + 1);
+          }}
+        >
+          Reset demo
+        </button>
+      </div>
+      <Workspace
+        type="python"
+        data={{
+          allowFullscreen: false,
+          matchPreviewHeight: true,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle: title,
+          setEditorTitle: setTitle,
+          editorReady: true,
+          editedSource: source,
+          setEditedSource: setSource,
+          files,
+          previewRef,
+          pythonRef,
+          previewVersion,
+          liveCode: code,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: () => {},
+          saveFromShortcut: () =>
+            setNotice('Open the full editor to save your program.'),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              flushPreview(input);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice}
+      </p>
+    </div>
+  );
+}
+
 export default function LiveEditor() {
   const [type, setType] = useState('html');
   const [preloaded, setPreloaded] = useState(['html']);
 
   useEffect(() => {
     // Let HTML paint first, then warm every runtime without waiting for a click.
-    const timers = ['pjs', 'p5', 'ctx2d'].map((id, index) =>
+    const timers = ['pjs', 'p5', 'ctx2d', 'python'].map((id, index) =>
       window.setTimeout(
         () => {
           setPreloaded((current) =>
@@ -599,6 +754,7 @@ export default function LiveEditor() {
           ['pjs', 'Processing.js'],
           ['p5', 'p5.js'],
           ['ctx2d', 'Canvas 2D'],
+          ['python', 'Python'],
         ].map(([id, label]) => (
           <button
             type="button"
@@ -620,6 +776,8 @@ export default function LiveEditor() {
           >
             {id === 'html' ? (
               <HtmlDemo active={type === id} />
+            ) : id === 'python' ? (
+              <PythonDemo active={type === id} />
             ) : (
               <SketchDemo initialRenderer={id} active={type === id} />
             )}
