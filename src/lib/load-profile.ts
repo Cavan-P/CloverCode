@@ -78,7 +78,7 @@ function getProjects(
     .select(
       indexOnly
         ? INDEX_FIELDS
-        : 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,canvas_width,canvas_height,thumbnail:code->>thumbnail',
+        : 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail',
     )
     .eq('author_id', id);
 
@@ -160,7 +160,7 @@ async function getStarredProjects(
     .select(
       indexOnly
         ? INDEX_FIELDS
-        : 'id,title,author_id,is_published,vote_count,tags,created_at,canvas_width,canvas_height,thumbnail:code->>thumbnail',
+        : 'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
     )
     .in('id', ids)
     .eq('is_published', true)
@@ -214,7 +214,7 @@ function getContributingProjects(
         .select(
           indexOnly
             ? INDEX_FIELDS
-            : 'id,title,author_id,is_published,vote_count,tags,created_at,canvas_width,canvas_height,thumbnail:code->>thumbnail',
+            : 'id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail',
         )
         .in('id', contributedIds)
         .order('created_at', { ascending: false });
