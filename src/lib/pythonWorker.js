@@ -58,7 +58,7 @@ function stream() {
   };
 }
 
-self.onmessage = async ({ data: { files, entry, stdin, setup } }) => {
+self.onmessage = async ({ data: { files, entry, stdin, setup, graphics, turtle } }) => {
   try {
     post('status', 'loading');
     ready ??= loadPyodide();
@@ -69,6 +69,10 @@ self.onmessage = async ({ data: { files, entry, stdin, setup } }) => {
     const lines = stdin ? stdin.split('\\n') : [];
     py.setStdin({ stdin: () => lines.shift() });
     for (const { name, content } of files) py.FS.writeFile(name, content);
+
+    // A project's own turtle.py wins over ours.
+    if (!files.some((file) => file.name === 'turtle.py'))
+      py.FS.writeFile('turtle.py', turtle);
 
     post('status', 'packages');
     const code = files.find((file) => file.name === entry)?.content ?? '';
@@ -86,10 +90,22 @@ self.onmessage = async ({ data: { files, entry, stdin, setup } }) => {
       await py.pyimport('micropip').install(extras.map((name) => EXTRAS[name]));
     }
 
+    if (extras.includes('plotly')) await py.loadPackage('numpy');
+
     const globals = py.toPy({ __name__: '__main__' });
-    const tools = py.toPy({ _emit_image: (png) => post('image', png) });
+    const tools = py.toPy({
+      _emit_image: (png) => post('image', png),
+      _emit: (type, value) => post(type, value),
+    });
     py.runPython(setup, { globals: tools });
+    py.runPython(graphics, { globals: tools });
     py.runPython('_prepare()', { globals: tools });
+    if (extras.includes('plotly'))
+      py.runPython('import plotly.io; plotly.io.show = _show_plotly', { globals: tools });
+    if (sources.includes('pygame')) {
+      await py.loadPackage('pygame-ce');
+      py.runPython('_patch_pygame()', { globals: tools });
+    }
     // Agg's show() does nothing, so replace it once matplotlib is loaded.
     if (/matplotlib|seaborn/.test(sources)) {
       await py.loadPackage('matplotlib');
@@ -103,7 +119,9 @@ self.onmessage = async ({ data: { files, entry, stdin, setup } }) => {
     try {
       await py.runPythonAsync(code, { globals, filename: entry });
     } finally {
-      py.runPython('_send_figures()', { globals: tools });
+      if (sources.includes('pygame'))
+        py.runPython('_send_frame(True)', { globals: tools });
+      py.runPython('_finish()', { globals: tools });
       globals.destroy();
       tools.destroy();
     }

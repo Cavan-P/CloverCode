@@ -37,6 +37,7 @@ const PythonOutput = forwardRef(function PythonOutput(
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to start your program.');
   const [images, setImages] = useState([]);
+  const [pages, setPages] = useState([]);
   const [stdin, setStdin] = useState('');
 
   useEffect(() => () => runner.current?.dispose(), []);
@@ -46,6 +47,7 @@ const PythonOutput = forwardRef(function PythonOutput(
     runner.current ??= createPythonRunner();
     setBusy(true);
     setImages([]);
+    setPages([]);
     onConsole([], true);
     // The console takes whole lines, so hold back an unfinished one briefly.
     let partial = '';
@@ -61,6 +63,8 @@ const PythonOutput = forwardRef(function PythonOutput(
       stdin,
       onStatus: (step) => setStatus(STATUS[step]),
       onImage: (url) => setImages((current) => [...current, url].slice(-20)),
+      onFrame: (url) => setImages([url]),
+      onHtml: (html) => setPages((current) => [...current, html].slice(-5)),
       onOutput: (chunk) => {
         clearTimeout(timer);
         const lines = (partial + chunk).split('\n');
@@ -95,6 +99,14 @@ const PythonOutput = forwardRef(function PythonOutput(
       <div className="python-figures">
         {images.map((url, index) => (
           <img key={index} src={url} alt={`Figure ${index + 1}`} />
+        ))}
+        {pages.map((html, index) => (
+          <iframe
+            key={index}
+            title={`Chart ${index + 1}`}
+            sandbox="allow-scripts"
+            srcDoc={html}
+          />
         ))}
       </div>
       <details>

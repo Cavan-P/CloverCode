@@ -4,6 +4,7 @@
  * @module lib/pythonRunner
  */
 import { PYTHON_SETUP, WORKER_SOURCE } from './pythonWorker.js';
+import { GRAPHICS_SETUP, TURTLE_SOURCE } from './pythonGraphics.js';
 import { PYTHON_ENTRY } from './pythonProject.js';
 
 // Relays messages between the page and the worker.
@@ -31,6 +32,13 @@ export function createPythonRunner({ page = window } = {}) {
     if (type === 'output') handlers.onOutput?.(String(value));
     else if (type === 'image')
       handlers.onImage?.(`data:image/png;base64,${value}`);
+    else if (type === 'frame')
+      handlers.onFrame?.(`data:image/png;base64,${value}`);
+    else if (type === 'svg')
+      handlers.onImage?.(
+        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(value)}`,
+      );
+    else if (type === 'html') handlers.onHtml?.(String(value));
     else if (type === 'status') handlers.onStatus?.(value);
     else if (type === 'done') finish?.({ status: 'ok' });
     else if (type === 'error')
@@ -76,7 +84,14 @@ export function createPythonRunner({ page = window } = {}) {
       loaded.then(() => {
         if (frame === current)
           current.contentWindow.postMessage(
-            { files, entry, stdin, setup: PYTHON_SETUP },
+            {
+              files,
+              entry,
+              stdin,
+              setup: PYTHON_SETUP,
+              graphics: GRAPHICS_SETUP,
+              turtle: TURTLE_SOURCE,
+            },
             '*',
           );
       });
