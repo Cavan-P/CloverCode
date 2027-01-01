@@ -10,7 +10,8 @@ import { PYTHON_ENTRY } from './pythonProject.js';
 function sandboxHtml() {
   const source = JSON.stringify(WORKER_SOURCE).replace(/</g, '\\u003c');
   return `<script>
-const url = URL.createObjectURL(new Blob([${source}], { type: 'text/javascript' }));
+// A data: URL, because a sandboxed page cannot start a module worker from a blob:.
+const url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(${source});
 const worker = new Worker(url, { type: 'module' });
 worker.onmessage = (event) => parent.postMessage(event.data, '*');
 worker.onerror = () => parent.postMessage({ type: 'error', value: 'Could not start Python.' }, '*');
