@@ -155,7 +155,27 @@ const removeComment = async (session, report, onCommentRemoved) => {
     session,
   });
   onCommentRemoved();
-  await resolveReport('removed');
+
+  await resolveReport(
+    session,
+    report,
+    'removed',
+    onResolved,
+    setResolveFormOpen,
+  );
+
+  // at the button
+  void perform(
+    () =>
+      removeComment(
+        session,
+        report,
+        onCommentRemoved,
+        onResolved,
+        setResolveFormOpen,
+      ),
+    setActionError,
+  );
 };
 /**
  * Runs an action and shows any error.
@@ -357,14 +377,16 @@ const ResolveForm = ({
           <VerificationPopup
             actionName="dismiss"
             action={() =>
-              void perform(() =>
-                resolveReport(
-                  session,
-                  report,
-                  'dismissed',
-                  onResolved,
-                  setResolveFormOpen,
-                ),
+              void perform(
+                () =>
+                  resolveReport(
+                    session,
+                    report,
+                    'dismissed',
+                    onResolved,
+                    setResolveFormOpen,
+                  ),
+                setActionError,
               )
             }
             setVerifyOpen={setVerifyOpen}
