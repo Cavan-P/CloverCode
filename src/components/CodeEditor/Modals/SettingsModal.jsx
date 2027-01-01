@@ -180,6 +180,12 @@ export default function SettingsModal({
                     {value[0].toUpperCase() + value.slice(1)}
                   </option>
                 ))}
+                <option value="contest">Contest (Unofficial)</option>
+                {settingTag === 'contest (official)' && (
+                  <option value="contest (official)" disabled>
+                    Contest (Official)
+                  </option>
+                )}
               </select>
             </label>
 
