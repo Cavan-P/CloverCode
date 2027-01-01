@@ -17,7 +17,7 @@ const starterFiles = arcadeStarter;
 function HtmlDemo({ active }) {
   const [files, setFiles] = useState(starterFiles);
   const [activeFileName, setActiveFileName] = useState('index.html');
-  const [editorTitle, setEditorTitle] = useState('Pixel studio');
+  const [editorTitle, setEditorTitle] = useState('Little Creature');
   const [previewEntry, setPreviewEntry] = useState('index.html');
   const [previewVersion, setPreviewVersion] = useState(0);
   const [notice, setNotice] = useState('');
