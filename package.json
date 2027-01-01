@@ -13,6 +13,7 @@
     "test:docs": "node --test tests/processing-docs.test.mjs tests/processing-image.test.mjs",
     "test:editor": "node --test tests/editor-value-tools.test.mjs tests/pjs-layout.test.mjs tests/pjs-compiler.test.mjs",
     "test:cpp": "node --test tests/cpp-compiler.test.mjs tests/cpp-runner.test.mjs tests/cpp-project.test.mjs tests/cpp-save.test.mjs tests/cpp-diagnostics.test.mjs",
+    "test:ruby": "node --test tests/ruby.test.mjs",
     "test:loading": "node --test tests/project-loading.test.mjs",
     "preview": "vite preview",
     "format": "prettier . --write",

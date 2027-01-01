@@ -586,6 +586,16 @@ function Nav() {
                 <strong>Python</strong>
                 <span>NumPy, Matplotlib and more, run in your browser</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/ruby');
+                }}
+              >
+                <strong>Ruby</strong>
+                <span>Drawings, animations, and games in Ruby</span>
+              </button>
             </div>
           </section>
         </div>

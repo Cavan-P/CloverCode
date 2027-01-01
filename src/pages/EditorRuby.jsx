@@ -36,7 +36,7 @@ export default function EditorRuby() {
         openHelpRequests={false}
       />
       <ProjectLowerSection
-        documentationSection="python" //CAvan - Change this once a ruby page exists
+        documentationSection="ruby"
         isNew={true}
         isPublished={false}
         identity={{
