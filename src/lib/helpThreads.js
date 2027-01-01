@@ -8,6 +8,7 @@ export const HELP_LANGUAGES = {
   ctx2d: 'Canvas 2D',
   web: 'Web Development',
   cpp: 'C++',
+  python: 'Python',
   wat: 'WebAssembly',
   shader: 'GLSL / Shaders',
 };
