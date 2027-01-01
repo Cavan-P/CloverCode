@@ -24,13 +24,20 @@ const BUDDY_IMAGE = null;
  * @memberof module:components/CodeEditor/ConsolePanel~
  */
 const ConsolePanel = forwardRef(function ConsolePanel(
-  { lintSource, onJump, onCommand, showProblems = true, showHelp = true },
+  {
+    lintSource,
+    onJump,
+    onCommand,
+    showProblems = true,
+    showHelp = true,
+    defaultOpen = false,
+  },
   ref,
 ) {
   const [command, setCommand] = useState('');
   const history = useRef({ items: [], index: 0 });
   const [tab, setTab] = useState('console');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [lines, setLines] = useState([]);
   const [lint, setLint] = useState(null);
   const listRef = useRef(null);
