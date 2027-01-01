@@ -1,0 +1,57 @@
+/**
+ * Source of the worker that runs Ruby.  It's a string because it
+ * is started inside a sandboxed iframe, away from the site's origin
+ * and storage
+ *
+ * @module lib/rubyWorker
+ */
+
+export const WORKER_SOURCE = `
+import { RubyVM } from 'https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.11.3/dist/esm/index.js';
+
+import { WASI, File, OpenFile, ConsoleStdout, PreopenDirectory } from 'https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.4.2/dist/index.js';
+
+const RUBY_URL = 'https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.11.3/dist/ruby+stdlib.wasm';
+
+let ready;
+
+const post = (type, value) => self.postMessage({ type, value });
+
+function stream(){
+    const decoder = new TextDecoder();
+    return new ConsoleStdout(
+        bytes => post('output', decoder.decode(bytes, { stream: true }))
+    );
+}
+
+self.onmessage = async ({ data }) => {
+    const { files, entry, stdin } = data;
+    
+    try {
+        post('status', 'loading');
+
+        ready ??= WebAssembly.compileStreaming(fetch(RUBY_URL));
+        const module = await ready;
+
+        const encoder = new TextEncoder();
+        const folder = new Map(
+            files.map(({ name, content }) => [name, new File(encoder.encode(content))])
+        );
+        const wasi = new WASI([], [], [
+            new OpenFile(new File(encoder.encode(stdin))),
+            stream(),
+            stream(),
+            new PreopenDirectory('/', folder)
+        ]);
+        const { vm } = await RubyVM.instantiateModule({ module, wasip1: wasi });
+
+        post('status', 'running');
+        vm.eval('begin; load ' + JSON.stringify('/' + entry) + '; rescue SystemExit; end');
+
+        post('done', 'ok');
+    }
+    catch(error){
+        post('error', String(error.message ?? error));
+    }
+};
+`;

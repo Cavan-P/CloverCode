@@ -43,6 +43,7 @@ const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
 const EditorCpp = lazy(() => import('./pages/EditorCpp'));
 const EditorPython = lazy(() => import('./pages/EditorPython'));
+const EditorRuby = lazy(() => import('./pages/EditorRuby'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
@@ -732,6 +733,7 @@ function AppContent() {
                   path="/new/python"
                   element={newProgram(<EditorPython />)}
                 />
+                <Route path="/new/ruby" element={newProgram(<EditorRuby />)} />
                 <Route path="/project/:id" element={<Project />} />
                 <Route path="/profile/edit" element={<EditProfile />} />
                 <Route path="/profile/:id" element={<ProfileRoute />} />

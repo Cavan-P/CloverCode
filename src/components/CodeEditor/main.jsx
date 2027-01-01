@@ -175,6 +175,7 @@ export default function CodeEditor({
   const isWatMode = projectType === 'wat';
   const isCppMode = projectType === 'cpp';
   const isPythonMode = projectType === 'python';
+  const isRubyMode = projectType === 'ruby';
   const canReorderFiles = projectType === 'html';
   const orderFiles = canReorderFiles ? keepEntryFirst : sortFilesForTabs;
   const editorReady = Boolean(project);
@@ -226,6 +227,7 @@ export default function CodeEditor({
   // Separate, because previewRef users expect the sandboxed preview's methods.
   const cppRef = useRef(null);
   const pythonRef = useRef(null);
+  const rubyRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -714,6 +716,7 @@ export default function CodeEditor({
    */
   function restartProgram() {
     if (isPythonMode) return void pythonRef.current?.run();
+    if (isRubyMode) return void rubyRef.current?.run();
     flushPreview(previewInput);
     setPreviewVersion((version) => version + 1);
   }
@@ -840,7 +843,9 @@ export default function CodeEditor({
           saveFromShortcut,
           autoPreview,
           setAutoPreview:
-            isCppMode || isPythonMode ? undefined : setAutoPreview,
+            isCppMode || isPythonMode || isRubyMode
+              ? undefined
+              : setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -850,6 +855,7 @@ export default function CodeEditor({
           previewRef,
           cppRef,
           pythonRef,
+          rubyRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -860,7 +866,7 @@ export default function CodeEditor({
           hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
           lockedFileNames: isShaderMode
             ? ['image.glsl']
-            : isWatMode || isCppMode || isPythonMode
+            : isWatMode || isCppMode || isPythonMode || isRubyMode
               ? [entryFile]
               : [],
           allowFileAdd: true,
@@ -882,7 +888,11 @@ export default function CodeEditor({
             ? 'GLSL ES 3'
             : isCppMode
               ? 'C++'
-              : undefined,
+              : isRubyMode
+                ? 'Ruby'
+                : isPythonMode
+                  ? 'Python'
+                  : undefined,
           shaderAssets: isShaderMode ? SHADER_ASSETS : [],
           shaderBufferOptions,
           setShaderBufferOptions,

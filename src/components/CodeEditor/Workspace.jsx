@@ -18,6 +18,7 @@ import CppOutput from './CppOutput';
 import PythonOutput from './PythonOutput';
 import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
 import { python } from '@codemirror/lang-python';
+import RubyOutput from './RubyOutput';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -630,6 +631,7 @@ export default function Workspace({ type, data, children }) {
   // C++ puts its compiler controls here, where other projects have the console.
   const [cppDock, setCppDock] = useState(null);
   const [pythonControls, setPythonControls] = useState(null);
+  const [rubyControls, setRubyControls] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -1589,6 +1591,9 @@ export default function Workspace({ type, data, children }) {
                 ref={setPythonControls}
               />
             )}
+            {type === 'ruby' && (
+              <div className="shader-playback-controls" ref={setRubyControls} />
+            )}
             {type === 'shader' && (
               <div className="shader-playback-controls">
                 <button
@@ -1703,6 +1708,13 @@ export default function Workspace({ type, data, children }) {
                       onConsole={handleConsole}
                       onDiagnostics={setCompilerOutput}
                     />
+                  ) : type == 'ruby' ? (
+                    <RubyOutput
+                      ref={data.rubyRef}
+                      files={data.files}
+                      controls={rubyControls}
+                      onConsole={handleConsole}
+                    />
                   ) : (
                     <SandboxPreview
                       key={previewVersion}
@@ -1743,12 +1755,14 @@ export default function Workspace({ type, data, children }) {
           ref={consoleRef}
           lintSource={lintSource}
           //Here we go again: Bearkirb fix later.
-          showProblems={!isWatMode && type !== 'python' && type !== 'shader'}
-          showHelp={!isWatMode && type !== 'python' && type !== 'shader'}
+          showProblems={
+            !isWatMode && !['python', 'ruby', 'shader'].includes(type)
+          }
+          showHelp={!isWatMode && !['python', 'ruby', 'shader'].includes(type)}
           defaultOpen={type === 'shader'}
           onJump={jumpToProblem}
           onCommand={
-            type === 'python'
+            type === 'python' || type === 'ruby'
               ? undefined
               : (code) => previewRef.current?.runCommand(code)
           }

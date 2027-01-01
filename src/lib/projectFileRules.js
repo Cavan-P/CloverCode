@@ -1,5 +1,6 @@
 import { CPP_FILE_ERROR, CPP_FILE_RE } from './cppProject.js';
 import { PYTHON_FILE_ERROR, PYTHON_FILE_RE } from './pythonProject.js';
+import { RUBY_FILE_ERROR, RUBY_FILE_RE } from './rubyProject.js';
 
 const PROJECT_FILE_RULES = {
   shader: {
@@ -18,6 +19,10 @@ const PROJECT_FILE_RULES = {
     extension: /\.wat$/i,
     addError: 'WAT projects accept additional .wat modules only.',
     renameError: 'WAT modules must use the .wat file extension.',
+  },
+  ruby: {
+    extension: RUBY_FILE_RE,
+    error: RUBY_FILE_ERROR,
   },
 };
 
