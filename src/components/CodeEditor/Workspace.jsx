@@ -21,6 +21,7 @@ import { python } from '@codemirror/lang-python';
 import RubyOutput from './RubyOutput';
 import { rubyDiagnostics } from '../../lib/rubyDiagnostics';
 import { ruby } from '@codemirror/legacy-modes/mode/ruby';
+import { rubyFolding } from '../../lib/rubyFolding';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -121,7 +122,7 @@ const FILE_LANGUAGE_BY_EXTENSION = {
   hpp: cpp,
   wat: () => watLanguage,
   py: python,
-  rb: () => rubyLanguage,
+  rb: () => [rubyLanguage, rubyFolding],
 };
 
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
