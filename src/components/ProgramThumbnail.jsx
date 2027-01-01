@@ -2,7 +2,7 @@ import { useState } from 'react';
 import '../styles/program-thumbnail.css';
 
 /** Keep the artwork intact, with a blurred copy filling the surrounding space. */
-export default function ProgramThumbnail({ src, trim = false }) {
+export default function ProgramThumbnail({ src }) {
   const [image, setImage] = useState(null);
   const [uncors, setUncors] = useState(null);
   const crop = image && image.src === src ? image.crop : null;
@@ -59,9 +59,10 @@ export default function ProgramThumbnail({ src, trim = false }) {
         h = canvas.height;
       const top = edge(h, w, (n, x) => [x, n]);
       const bottom = edge(h, w, (n, x) => [x, h - n - 1]);
-      const left = edge(w, h, (n, y) => [n, y]);
-      const right = edge(w, h, (n, y) => [w - n - 1, y]);
-      if (trim && (top || bottom || left || right))
+      // Never crop the sides: they are usually part of the artwork.
+      const left = 0,
+        right = 0;
+      if (top > 0 && bottom > 0 && Math.abs(top - bottom) <= 2)
         bounds = {
           ratio:
             (img.naturalWidth * (w - left - right)) /
