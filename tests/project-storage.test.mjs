@@ -363,6 +363,28 @@ test('new projects upload code and save only storage metadata in Supabase', asyn
   assert.equal(calls.at(-1)[0], 'navigate');
 });
 
+test('first save preserves the edited title instead of the default draft title', async () => {
+  const { calls, values } = setup({
+    newly_made: true,
+    type: 'html',
+    title: 'New Project',
+    is_published: true,
+  });
+  values.editorTitle = '  My named program  ';
+  await withFetch(
+    async () => ({ ok: true }),
+    () => saveProgram(values),
+  );
+  assert.equal(
+    calls.find((call) => call[0] === 'insert')[1].title,
+    'My named program',
+  );
+  assert.equal(
+    calls.some((call) => call[0] === 'error'),
+    false,
+  );
+});
+
 test('a failed code upload does not create a Supabase project', async () => {
   const { calls, values } = setup({
     newly_made: true,
