@@ -7,7 +7,6 @@ export const HELP_LANGUAGES = {
   p5: 'p5.js',
   ctx2d: 'Canvas 2D',
   web: 'Web Development',
-  js: 'JavaScript / unspecified renderer',
   cpp: 'C++',
   wat: 'WebAssembly',
   shader: 'GLSL / Shaders',
