@@ -105,6 +105,7 @@ const FILE_LANGUAGE_BY_EXTENSION = {
   cxx: cpp,
   h: cpp,
   hpp: cpp,
+  wat: () => watLanguage,
 };
 
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
