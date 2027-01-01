@@ -1,4 +1,4 @@
-Clover documentation — credits and license
+Clover documentation - credits and license
 
 The organization of the ProcessingJS reference was inspired by the Khan Academy
 ProcessingJS reference supplied for this project, identified as CC BY-NC-SA 2.0.

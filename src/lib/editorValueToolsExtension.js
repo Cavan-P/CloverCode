@@ -461,7 +461,12 @@ class ValueTools {
           'aria-valuetext',
           `${Math.round(hsv[1] * 100)}% saturation, ${Math.round(hsv[2] * 100)}% brightness`,
         );
-        if (write) this.replace(rgb.join(', '), true);
+
+        if (write)
+          this.replace(
+            target.format === 'hex' ? rgbHex(rgb) : rgb.join(', '),
+            true,
+          );
       };
       const pick = (event) => {
         const bounds = plane.getBoundingClientRect();

@@ -274,7 +274,7 @@ function Nav() {
   return (
     <>
       <header className="site-header" ref={headerRef}>
-        <Link className="brand" to="/browse">
+        <a className="brand" href={import.meta.env.BASE_URL}>
           <img
             className="brand-logo"
             src={logo}
@@ -283,7 +283,7 @@ function Nav() {
             height="32"
           />
           CloverCode
-        </Link>
+        </a>
         <nav
           id="primary-nav"
           className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`}

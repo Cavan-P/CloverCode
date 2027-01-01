@@ -154,7 +154,10 @@ test('JavaScript projects keep source and thumbnails out of Supabase', async () 
 });
 
 test('spin-offs keep source and thumbnails out of Supabase', async () => {
-  await inspectSave({ id: projectId, type: 'html', title: 'Parent' }, true);
+  await inspectSave(
+    { id: projectId, type: 'html', title: 'Parent', is_published: true },
+    true,
+  );
 });
 
 test('saving an inline project migrates its source out of Supabase', async () => {
