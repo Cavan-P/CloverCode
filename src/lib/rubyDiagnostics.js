@@ -6,16 +6,19 @@
 
 //Drops color codes and the lines about our own loader
 export function cleanError(error) {
-  return error
-    .replace(/\u001b\[[\d;]*m/g, '')
-    .replace(/^eval:\d+:in 'Kernel#load': /, '')
-    .split('\n')
-    .filter((line) => !/^(eval:\d+|-e):in /.test(line))
-    .map((line) =>
-      line.replace(/^\//, '').replace(":in '<top (required)>'", ''),
-    )
-    .join('\n')
-    .trim();
+  return (
+    error
+      //eslint-disable-next-line no-control-regex
+      .replace(/\u001b\[[\d;]*m/g, '')
+      .replace(/^eval:\d+:in 'Kernel#load': /, '')
+      .split('\n')
+      .filter((line) => !/^(eval:\d+|-e):in /.test(line))
+      .map((line) =>
+        line.replace(/^\//, '').replace(":in '<top (required)>'", ''),
+      )
+      .join('\n')
+      .trim()
+  );
 }
 
 //The first line of the given file named in the error, or null
