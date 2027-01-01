@@ -212,8 +212,10 @@ export default function Profile({ id }) {
               subscribeToProfile,
             }}
           />
-          <ProfileStats userId={id} />
         </div>
+        <section className="profile-stats-card" aria-label="Profile activity">
+          <ProfileStats userId={id} />
+        </section>
         <div className="profile-content-heading">
           <div
             className="profile-project-sort profile-section-switch"

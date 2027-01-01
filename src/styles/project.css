@@ -111,6 +111,13 @@
   fill: currentColor;
 }
 
+.project-author-pill,
+.project-contributor-inline {
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+}
+
 .project-author-pill {
   display: inline-flex;
   align-items: center;
@@ -119,9 +126,6 @@
   max-width: 100%;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 28px;
-  background: var(--surface);
 }
 
 .project-author-pill .project-byline {
@@ -188,6 +192,10 @@
 
   .project-author-pill {
     gap: 8px;
+  }
+
+  .project-author-pill,
+  .project-contributor-inline {
     border-radius: 22px;
   }
 }
@@ -1927,10 +1935,8 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  padding: 5px 9px 5px 5px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: inherit;
+  padding: 6px 12px 6px 6px;
+  color: var(--ink);
   text-decoration: none;
 }
 

@@ -85,6 +85,14 @@ The live policy can turn each kind's methods on or off, as well as the whole `co
 
 ## Comments and votes
 
+Help request closure uses Supabase `help_threads.solved`. Before accepting a reply
+to a help request (including nested descendants), the storage server must resolve
+the root request and reject writes while it is closed. Closing replies are posted
+before calling `set_help_thread_solved`; reopening permits responses again. The
+last chronological reply in a closed request is displayed as its closing reply.
+The server implementation lives outside this repository; client-side checks do
+not replace this write-path enforcement or make posting and closing atomic.
+
 | Method and path                                                      | Request                                                                                         | Success                                                                                           |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `GET /api/v2/projects/{projectId}/comments?category=&limit=&cursor=` | `category`: `questions`, `help`, `tips`, `thanks`, or `tips_thanks` (the union of the last two) | `200` page of `Comment`                                                                           |
