@@ -53,6 +53,7 @@ export default function Entries({ project, contestData }) {
     const contestId = contestData.contest?.id;
     if (!contestId || !canRemoveEntries) return;
 
+    // Load the competitors for this contest
     let active = true;
     setCompetitorLoading(true);
     async function loadCompetitors() {
@@ -67,6 +68,7 @@ export default function Entries({ project, contestData }) {
         return;
       }
 
+      // Get the profile details
       const profileIds = (data ?? []).map((item) => item.profile_id);
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
@@ -79,6 +81,7 @@ export default function Entries({ project, contestData }) {
         return;
       }
 
+      // Create a map to make lookup easier
       const profileById = new Map(
         (profiles ?? []).map((profile) => [profile.id, profile]),
       );
@@ -104,6 +107,7 @@ export default function Entries({ project, contestData }) {
       return;
     }
 
+    // Find names that match the query
     let active = true;
     const timer = window.setTimeout(async () => {
       setCompetitorError('');
@@ -132,6 +136,7 @@ export default function Entries({ project, contestData }) {
     };
   }, [competitorSearch, competitors]);
 
+  // Add a competitor
   async function addCompetitor(profile) {
     const contestId = contestData.contest?.id;
     if (!contestId) return;
@@ -204,6 +209,7 @@ export default function Entries({ project, contestData }) {
       return;
     }
 
+    // Load the contest entries
     let active = true;
     supabase
       .from('contest_entries')

@@ -30,6 +30,7 @@ export default function CreateContest() {
       };
     }
 
+    // Load the user's projects
     Promise.all([
       supabase
         .from('projects')
@@ -50,6 +51,8 @@ export default function CreateContest() {
         setProjects([]);
         return;
       }
+
+      // Filter projects that are already contests
       const usedProjectIds = new Set(
         (contestsResult.data ?? []).map((contest) => contest.project_id),
       );
@@ -74,6 +77,7 @@ export default function CreateContest() {
       (project) => project.id === selectedProjectId,
     );
 
+    // Validation
     if (!cleanDescription) {
       setError('Enter a contest description.');
       return;
