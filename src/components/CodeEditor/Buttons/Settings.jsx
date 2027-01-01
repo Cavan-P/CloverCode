@@ -43,7 +43,6 @@ export default function Settings({
   const [settingCanvasHeight, setSettingCanvasHeight] = useState('400');
   const [settingSaving, setSettingSaving] = useState(false);
   const [settingDeleting, setSettingDeleting] = useState(false);
-  const [settingContestDelete, setContestDelete] = useState(false);
   const [settingError, setSettingError] = useState('');
   const [settingContest, setSettingContest] = useState(null);
   const [settingContestDescription, setSettingContestDescription] =
@@ -288,33 +287,28 @@ export default function Settings({
     }
     if (
       !window.confirm(
-        `Remove "${project.title}" as a contest? This does NOT remove it as a project, but removes contest-specific features. Entries not be associated with it anymore, but will not be deleted`,
+        `Remove "${project.title}" as a contest? This does NOT remove it as a project or delete its contest entries.`,
       )
     )
       return;
 
+    setSettingDeleting(true);
+    setSettingError('');
+
     try {
       const { data, error: deleteError } = await supabase
-        .from('projects')
+        .from('contests')
         .delete()
-        .eq('id', project.id)
-        .eq('author_id', session.user.id)
+        .eq('id', settingContest.id)
+        .eq('project_id', project.id)
         .select('id')
         .maybeSingle();
 
       if (deleteError) throw new Error(deleteError.message);
-      if (!data) throw new Error('The project could not be deleted.');
+      if (!data) throw new Error('The contest could not be removed.');
 
-      if (project.code_storage === 'spektor') {
-        try {
-          await deleteProjectCode(project.id, session);
-        } catch (storageError) {
-          console.warn('Project code cleanup failed:', storageError);
-        }
-      }
-
+      setSettingContest(null);
       setSettingOpen(false);
-      navigate('/browse');
     } catch (deleteError) {
       setSettingError(
         deleteError instanceof Error
@@ -322,7 +316,7 @@ export default function Settings({
           : String(deleteError),
       );
     } finally {
-      setContestDelete(false);
+      setSettingDeleting(false);
     }
   }
 
