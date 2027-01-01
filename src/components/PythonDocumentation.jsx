@@ -5,7 +5,7 @@
 const EXAMPLES = [
   [
     'Print and input',
-    'Fill in "Program input" under the preview before you press Run.',
+    'Type your answer under the preview and press Enter.',
     'name = input("Name? ")\nprint("Hello,", name)',
   ],
   [
@@ -25,7 +25,7 @@ const EXAMPLES = [
   ],
   [
     'pygame animation',
-    'Drawing only: no keyboard, mouse or sound. Do not call convert() on images.',
+    'Keyboard and mouse work after you click the picture. No sound, and do not call convert() on images.',
     'import pygame\n\nscreen = pygame.display.set_mode((300, 200))\nclock = pygame.time.Clock()\nfor x in range(300):\n    screen.fill("black")\n    pygame.draw.circle(screen, "green", (x, 100), 20)\n    pygame.display.flip()\n    clock.tick(30)',
   ],
   [

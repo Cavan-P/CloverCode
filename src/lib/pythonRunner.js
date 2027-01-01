@@ -39,6 +39,7 @@ export function createPythonRunner({ page = window } = {}) {
         `data:image/svg+xml;charset=utf-8,${encodeURIComponent(value)}`,
       );
     else if (type === 'html') handlers.onHtml?.(String(value));
+    else if (type === 'input') handlers.onInput?.();
     else if (type === 'status') handlers.onStatus?.(value);
     else if (type === 'done') finish?.({ status: 'ok' });
     else if (type === 'error')
@@ -58,6 +59,9 @@ export function createPythonRunner({ page = window } = {}) {
 
   return {
     stop,
+    send(message) {
+      if (finish) frame?.contentWindow.postMessage(message, '*');
+    },
     dispose() {
       stop();
       page.removeEventListener('message', onMessage);

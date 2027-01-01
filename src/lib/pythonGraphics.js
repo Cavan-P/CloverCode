@@ -44,14 +44,110 @@ def _patch_pygame():
     pygame.display.set_mode = set_mode
     pygame.display.get_surface = lambda: _screen
     pygame.display.get_init = lambda: _screen is not None
-    pygame.display.flip = lambda: _send_frame()
-    pygame.display.update = lambda *args: _send_frame()
-    pygame.event.get = lambda *args, **kwargs: []
-    pygame.event.pump = nothing
-    pygame.event.poll = lambda: pygame.event.Event(pygame.NOEVENT)
-    pygame.key.get_pressed = lambda: pygame.key.ScancodeWrapper([False] * 512)
-    pygame.mouse.get_pos = lambda: (0, 0)
-    pygame.mouse.get_pressed = lambda *args, **kwargs: (False, False, False)
+    import json
+    held, queue, mouse = set(), [], {"pos": (0, 0), "down": False}
+    names = {"ArrowLeft": pygame.K_LEFT, "ArrowRight": pygame.K_RIGHT,
+             "ArrowUp": pygame.K_UP, "ArrowDown": pygame.K_DOWN, " ": pygame.K_SPACE,
+             "Enter": pygame.K_RETURN, "Escape": pygame.K_ESCAPE,
+             "Backspace": pygame.K_BACKSPACE, "Shift": pygame.K_LSHIFT,
+             "Control": pygame.K_LCTRL}
+
+    def read():
+        for e in json.loads(_events()):
+            kind = e["kind"]
+            if kind in ("keydown", "keyup"):
+                name = e["key"]
+                key = names.get(name) or (ord(name.lower()) if len(name) == 1 else 0)
+                if kind == "keydown":
+                    held.add(key)
+                    kind_id = pygame.KEYDOWN
+                else:
+                    held.discard(key)
+                    kind_id = pygame.KEYUP
+                queue.append(pygame.event.Event(kind_id, key=key, mod=0,
+                                                unicode=name if len(name) == 1 else ""))
+            else:
+                mouse["pos"] = (int(e["x"]), int(e["y"]))
+                if kind == "pointermove":
+                    queue.append(pygame.event.Event(pygame.MOUSEMOTION, pos=mouse["pos"]))
+                else:
+                    mouse["down"] = kind == "pointerdown"
+                    kind_id = pygame.MOUSEBUTTONDOWN if mouse["down"] else pygame.MOUSEBUTTONUP
+                    queue.append(pygame.event.Event(kind_id, pos=mouse["pos"], button=1))
+
+    def get(*args, **kwargs):
+        read()
+        found = list(queue)
+        queue.clear()
+        return found
+
+    class Keys:
+        def __getitem__(self, key):
+            return key in held
+
+    def pressed():
+        read()
+        return Keys()
+
+    def flip(*args):
+        _send_frame()
+        _wait(0)
+
+    class Clock:
+        last = time.time()
+        rate = 0.0
+
+        def tick(self, fps=0):
+            rest = 1 / fps - (time.time() - self.last) if fps else 0
+            _wait(max(0, rest * 1000))
+            now = time.time()
+            passed, self.last = now - self.last, now
+            self.rate = 1 / passed if passed else 0.0
+            return int(passed * 1000)
+
+        tick_busy_loop = tick
+
+        def get_fps(self):
+            return self.rate
+
+    pygame.display.flip = pygame.display.update = flip
+    pygame.time.Clock = Clock
+    pygame.time.delay = pygame.time.wait = _wait
+    pygame.event.get = get
+    pygame.event.pump = read
+    pygame.event.poll = lambda: (read(), queue.pop(0) if queue else pygame.event.Event(pygame.NOEVENT))[1]
+    pygame.key.get_pressed = pressed
+    pygame.mouse.get_pos = lambda: mouse["pos"]
+    pygame.mouse.get_pressed = lambda *args, **kwargs: (mouse["down"], False, False)
+
+def _wait(ms):
+    # Pausing lets key presses and answers reach Python.
+    from pyodide.ffi import can_run_sync, run_sync
+    if can_run_sync():
+        run_sync(_pause(ms))
+    elif ms:
+        time.sleep(ms / 1000)
+
+_real_input = None
+
+def _live_input():
+    global _real_input
+    import builtins
+    from pyodide.ffi import can_run_sync, run_sync
+    _real_input = _real_input or builtins.input
+
+    def ask(prompt=""):
+        try:
+            return _real_input(prompt)
+        except EOFError:
+            if not can_run_sync():
+                raise
+        sys.stdout.flush()
+        reply = run_sync(_ask())
+        print(reply)
+        return reply
+
+    builtins.input = ask
 
 def _finish():
     turtle = sys.modules.get("turtle")

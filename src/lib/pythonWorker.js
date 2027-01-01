@@ -40,6 +40,8 @@ const EXTRAS = { seaborn: 'seaborn', plotly: 'plotly' };
 const LIMIT = 200000;
 let ready;
 let printed = 0;
+let answer = null;
+const events = [];
 
 const post = (type, value) => self.postMessage({ type, value });
 
@@ -58,7 +60,12 @@ function stream() {
   };
 }
 
-self.onmessage = async ({ data: { files, entry, stdin, setup, graphics, turtle } }) => {
+self.onmessage = async ({ data }) => {
+  // Keys, clicks and typed answers arrive while a program is running.
+  if (data.event) return void (events.length < 200 && events.push(data.event));
+  if ('reply' in data) return void answer?.(data.reply);
+  const { files, entry, stdin, setup, graphics, turtle } = data;
+  events.length = 0;
   try {
     post('status', 'loading');
     ready ??= loadPyodide();
@@ -96,10 +103,14 @@ self.onmessage = async ({ data: { files, entry, stdin, setup, graphics, turtle }
     const tools = py.toPy({
       _emit_image: (png) => post('image', png),
       _emit: (type, value) => post(type, value),
+      _ask: () => new Promise((resolve) => ((answer = resolve), post('input'))),
+      _pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      _events: () => JSON.stringify(events.splice(0)),
     });
     py.runPython(setup, { globals: tools });
     py.runPython(graphics, { globals: tools });
     py.runPython('_prepare()', { globals: tools });
+    py.runPython('_live_input()', { globals: tools });
     if (extras.includes('plotly'))
       py.runPython('import plotly.io; plotly.io.show = _show_plotly', { globals: tools });
     if (sources.includes('pygame')) {

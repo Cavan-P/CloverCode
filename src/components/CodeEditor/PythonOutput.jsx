@@ -35,10 +35,13 @@ const PythonOutput = forwardRef(function PythonOutput(
 ) {
   const runner = useRef(null);
   const latest = useRef(0);
+  const figures = useRef(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to start your program.');
   const [images, setImages] = useState([]);
   const [pages, setPages] = useState([]);
+  const [asking, setAsking] = useState(false);
+  const [reply, setReply] = useState('');
   const [stdin, setStdin] = useState('');
 
   useEffect(() => () => runner.current?.dispose(), []);
@@ -49,6 +52,7 @@ const PythonOutput = forwardRef(function PythonOutput(
     setBusy(true);
     setImages([]);
     setPages([]);
+    setAsking(false);
     onConsole([], true);
     onDiagnostics('');
     // The console takes whole lines, so hold back an unfinished one briefly.
@@ -65,7 +69,16 @@ const PythonOutput = forwardRef(function PythonOutput(
       stdin,
       onStatus: (step) => setStatus(STATUS[step]),
       onImage: (url) => setImages((current) => [...current, url].slice(-20)),
-      onFrame: (url) => setImages([url]),
+      onInput: () => {
+        flush();
+        setAsking(true);
+      },
+      onFrame: (url) => {
+        // Ready for keys, unless the person is typing somewhere else.
+        if (/^(BODY|BUTTON)$/.test(document.activeElement?.tagName))
+          figures.current?.focus({ preventScroll: true });
+        setImages([url]);
+      },
       onHtml: (html) => setPages((current) => [...current, html].slice(-5)),
       onOutput: (chunk) => {
         clearTimeout(timer);
@@ -84,10 +97,54 @@ const PythonOutput = forwardRef(function PythonOutput(
       onDiagnostics(text);
     }
     setBusy(false);
+    setAsking(false);
     setStatus(STATUS[result.status]);
   }
 
-  useImperativeHandle(ref, () => ({ run }));
+  // The first figure, centred on a square. Null if there is none.
+  function captureThumbnail() {
+    const figure = figures.current?.querySelector('img');
+    if (!figure?.naturalWidth) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 400;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, 400, 400);
+    const scale = 400 / Math.max(figure.naturalWidth, figure.naturalHeight);
+    const width = figure.naturalWidth * scale;
+    const height = figure.naturalHeight * scale;
+    context.drawImage(
+      figure,
+      (400 - width) / 2,
+      (400 - height) / 2,
+      width,
+      height,
+    );
+    return canvas.toDataURL('image/png');
+  }
+
+  function sendKey(event) {
+    if (!busy || event.key === 'Tab' || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    runner.current.send({ event: { kind: event.type, key: event.key } });
+  }
+
+  // Positions are sent in the program's own pixels.
+  function sendPointer(event) {
+    const image = event.target;
+    if (!busy || image.tagName !== 'IMG') return;
+    const box = image.getBoundingClientRect();
+    const scale = image.naturalWidth / box.width;
+    runner.current.send({
+      event: {
+        kind: event.type,
+        x: (event.clientX - box.left) * scale,
+        y: (event.clientY - box.top) * scale,
+      },
+    });
+  }
+
+  useImperativeHandle(ref, () => ({ run, captureThumbnail }));
 
   return (
     <div className="python-output">
@@ -103,7 +160,20 @@ const PythonOutput = forwardRef(function PythonOutput(
           controls,
         )}
       <p role="status">{status}</p>
-      <div className="python-figures">
+      <div
+        className="python-figures"
+        ref={figures}
+        tabIndex={0}
+        aria-label="Program graphics"
+        onKeyDown={sendKey}
+        onKeyUp={sendKey}
+        onPointerDown={(event) => {
+          figures.current.focus({ preventScroll: true });
+          sendPointer(event);
+        }}
+        onPointerMove={sendPointer}
+        onPointerUp={sendPointer}
+      >
         {images.map((url, index) => (
           <img key={index} src={url} alt={`Figure ${index + 1}`} />
         ))}
@@ -116,6 +186,21 @@ const PythonOutput = forwardRef(function PythonOutput(
           />
         ))}
       </div>
+      {asking && (
+        <input
+          autoFocus
+          aria-label="Answer for input()"
+          placeholder="Type your answer and press Enter"
+          value={reply}
+          onChange={(event) => setReply(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return;
+            runner.current.send({ reply });
+            setReply('');
+            setAsking(false);
+          }}
+        />
+      )}
       <details>
         <summary>Program input</summary>
         <textarea
