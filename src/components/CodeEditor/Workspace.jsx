@@ -18,6 +18,10 @@ import CppOutput from './CppOutput';
 import PythonOutput from './PythonOutput';
 import { pythonDiagnostics } from '../../lib/pythonDiagnostics';
 import { python } from '@codemirror/lang-python';
+import RubyOutput from './RubyOutput';
+import { rubyDiagnostics } from '../../lib/rubyDiagnostics';
+import { ruby } from '@codemirror/legacy-modes/mode/ruby';
+import { rubyFolding } from '../../lib/rubyFolding';
 import MobileTabs from './MobileTabs';
 import WorkspaceDivider from './WorkspaceDivider';
 import ConsolePanel from './ConsolePanel';
@@ -43,7 +47,12 @@ import { editorDefinitions } from '../../lib/editorDefinitions';
 import { editorIndentGuides } from '../../lib/editorIndentGuides';
 import { editorLineScroll } from '../../lib/editorLineScroll';
 import { watLanguage } from '../../lib/watLanguage';
-import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
+import {
+  foldAll,
+  foldGutter,
+  indentUnit,
+  StreamLanguage,
+} from '@codemirror/language';
 import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import {
@@ -89,6 +98,8 @@ const editorFoldGutter = foldGutter({
   },
 });
 
+const rubyLanguage = StreamLanguage.define(ruby);
+
 const FILE_LANGUAGE_BY_EXTENSION = {
   html: htmlLang,
   htm: htmlLang,
@@ -111,6 +122,7 @@ const FILE_LANGUAGE_BY_EXTENSION = {
   hpp: cpp,
   wat: () => watLanguage,
   py: python,
+  rb: () => [rubyLanguage, rubyFolding],
 };
 
 // Picks the CodeMirror language support for a file. Unknown types (txt, md, csv, ...)
@@ -556,8 +568,13 @@ export default function Workspace({ type, data, children }) {
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
   useEffect(() => {
-    if ((type !== 'cpp' && type !== 'python') || !editorView) return;
-    const read = type === 'cpp' ? cppDiagnostics : pythonDiagnostics;
+    const read = {
+      cpp: cppDiagnostics,
+      python: pythonDiagnostics,
+      ruby: rubyDiagnostics,
+    }[type];
+    if (!read || !editorView) return;
+
     const { state } = editorView;
     editorView.dispatch(
       setDiagnostics(state, read(compilerOutput, activeName, state.doc)),
@@ -632,6 +649,7 @@ export default function Workspace({ type, data, children }) {
   // C++ puts its compiler controls here, where other projects have the console.
   const [cppDock, setCppDock] = useState(null);
   const [pythonControls, setPythonControls] = useState(null);
+  const [rubyControls, setRubyControls] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -1593,6 +1611,9 @@ export default function Workspace({ type, data, children }) {
                 ref={setPythonControls}
               />
             )}
+            {type === 'ruby' && (
+              <div className="shader-playback-controls" ref={setRubyControls} />
+            )}
             {type === 'shader' && (
               <div className="shader-playback-controls">
                 <button
@@ -1707,6 +1728,14 @@ export default function Workspace({ type, data, children }) {
                       onConsole={handleConsole}
                       onDiagnostics={setCompilerOutput}
                     />
+                  ) : type == 'ruby' ? (
+                    <RubyOutput
+                      ref={data.rubyRef}
+                      files={data.files}
+                      controls={rubyControls}
+                      onConsole={handleConsole}
+                      onDiagnostics={setCompilerOutput}
+                    />
                   ) : (
                     <SandboxPreview
                       key={previewVersion}
@@ -1747,12 +1776,14 @@ export default function Workspace({ type, data, children }) {
           ref={consoleRef}
           lintSource={lintSource}
           //Here we go again: Bearkirb fix later.
-          showProblems={!isWatMode && type !== 'python' && type !== 'shader'}
-          showHelp={!isWatMode && type !== 'python' && type !== 'shader'}
+          showProblems={
+            !isWatMode && !['python', 'ruby', 'shader'].includes(type)
+          }
+          showHelp={!isWatMode && !['python', 'ruby', 'shader'].includes(type)}
           defaultOpen={type === 'shader'}
           onJump={jumpToProblem}
           onCommand={
-            type === 'python'
+            type === 'python' || type === 'ruby'
               ? undefined
               : (code) => previewRef.current?.runCommand(code)
           }

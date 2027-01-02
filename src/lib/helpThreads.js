@@ -9,6 +9,7 @@ export const HELP_LANGUAGES = {
   web: 'Web Development',
   cpp: 'C++',
   python: 'Python',
+  ruby: 'Ruby',
   wat: 'WebAssembly',
   shader: 'GLSL / Shaders',
 };

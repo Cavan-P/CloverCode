@@ -15,7 +15,8 @@ export function getProjectType(project) {
     codeKind === 'cpp' ||
     codeKind === 'wat' ||
     codeKind === 'shader' ||
-    codeKind === 'python'
+    codeKind === 'python' ||
+    codeKind === 'ruby'
   ) {
     return codeKind;
   }

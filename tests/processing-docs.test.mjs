@@ -114,7 +114,7 @@ test('documentation follows program renderer, legacy wrappers and active web fil
     documentationSections
       .filter((section) => section.available)
       .map((section) => section.id),
-    ['processingjs', 'wat', 'cpp', 'python'],
+    ['processingjs', 'wat', 'cpp', 'python', 'ruby'],
   );
   assert.deepEqual(
     documentationSections
@@ -588,7 +588,7 @@ test('each linked detail page starts with its own editable, sandboxed example; t
         assert.match(output, /WebAssembly Text \(WAT\)/);
       else if (section.id === 'processingjs')
         assert.match(output, /Search the reference/);
-      else if (section.id === 'cpp' || section.id === 'python') {
+      else if (['cpp', 'python', 'ruby'].includes(section.id)) {
         assert.match(output, /docs-official-links/);
         assert.match(output, /docs-category/);
         assert.match(output, /browser/);

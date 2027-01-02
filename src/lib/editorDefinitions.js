@@ -4,9 +4,10 @@
  * @module lib/editorDefinitions
  */
 
-import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree, language } from '@codemirror/language';
 import { Prec, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import { findRubyDefinition } from './rubyDefinitions.js';
 
 const calls = ['CallExpression', 'NewExpression'];
 const members = ['MemberExpression', 'FieldExpression', 'ScopedIdentifier'];
@@ -174,6 +175,10 @@ export function findDefinition(state, position) {
   const node = [1, -1]
     .map((side) => tree.resolveInner(position, side))
     .find((found) => /(Name|Identifier)$/.test(found.name));
+
+  if (node && state.facet(language)?.name === 'ruby') {
+    return findRubyDefinition(state, tree, node);
+  }
 
   if (node?.name === 'variableName') {
     return findWatDefinition(state, tree, node);
