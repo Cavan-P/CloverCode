@@ -88,6 +88,17 @@ function definitionScope(node, isMember) {
     return isFunction ? { scope: null } : null;
   }
 
+  //Python
+  if (
+    name === 'VariableName' &&
+    /^(Function|Class)Definition$/.test(parent.name)
+  ) {
+    const holder = closest(parent, ['FunctionDefinition', 'ClassDefinition']);
+    const isMethod = holder?.name === 'ClassDefinition';
+
+    return isMethod === isMember ? { scope: holder } : null;
+  }
+
   //JS
   if (isMember) {
     const isAssigned =
@@ -189,7 +200,15 @@ export function findDefinition(state, position) {
 
   let definition;
 
-  if (isMember && called.firstChild.name !== 'this') {
+  //'self' and 'this' are pretty much the same
+  const owner = called.firstChild;
+  const isSelf =
+    owner?.name === 'this' ||
+    (owner &&
+      state.sliceDoc(owner.from, owner.to) === 'self' &&
+      closest(node, ['ClassDefinition']));
+
+  if (isMember && !isSelf) {
     definition = found.length === 1 ? found[0] : null;
   } else {
     const size = ({ scope }) => (scope ? scope.to - scope.from : Infinity);

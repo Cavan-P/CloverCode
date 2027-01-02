@@ -27,21 +27,21 @@ export default function CppDocumentation() {
 
       <nav className="docs-official-links" aria-label="Official C++ references">
         <a href="https://isocpp.org/" target="_blank" rel="noopener noreferrer">
-          Standard C++ Foundation ↗
+          Standard C++ Foundation
         </a>
         <a
           href="https://clang.llvm.org/docs/UsersManual.html"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Clang user’s manual ↗
+          Clang user’s manual
         </a>
         <a
           href="https://libcxx.llvm.org/Status/Cxx20.html"
           target="_blank"
           rel="noopener noreferrer"
         >
-          LLVM libc++ C++20 support ↗
+          LLVM libc++ C++20 support
         </a>
       </nav>
       <p>

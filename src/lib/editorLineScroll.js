@@ -5,6 +5,7 @@
 import { ViewPlugin } from '@codemirror/view';
 
 const LINES_PER_NOTCH = 3;
+const EDGE_PAUSE_MS = 400;
 
 /**
  * Browsers don't say what sent a wheel event, so this goes by the numbers:
@@ -22,6 +23,9 @@ export function isWheelNotch(event) {
 
 export const editorLineScroll = ViewPlugin.define((view) => {
   const scroller = view.scrollDOM;
+
+  let lastHeld = -Infinity;
+
   const onWheel = (event) => {
     // Zooming and sideways scrolling stay with the browser.
     if (
@@ -44,10 +48,15 @@ export const editorLineScroll = ViewPlugin.define((view) => {
       0,
       Math.min(line * height, scroller.scrollHeight - scroller.clientHeight),
     );
-    // At either end, let the page scroll instead.
-    if (Math.abs(top - scroller.scrollTop) < 1) return;
+
+    // At either end, let the page scroll instead, but only after a pause.
+    const atEnd = Math.abs(top - scroller.scrollTop) < 1;
+    if (atEnd && event.timeStamp - lastHeld >= EDGE_PAUSE_MS) return;
+
     event.preventDefault();
-    scroller.scrollTop = top;
+    lastHeld = event.timeStamp;
+
+    if (!atEnd) scroller.scrollTop = top;
   };
   scroller.addEventListener('wheel', onWheel, { passive: false });
   return { destroy: () => scroller.removeEventListener('wheel', onWheel) };

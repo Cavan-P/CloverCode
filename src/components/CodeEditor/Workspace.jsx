@@ -39,6 +39,7 @@ import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
 import { editorTabKey } from '../../lib/editorTabKey';
+import { editorDefinitions } from '../../lib/editorDefinitions';
 import { editorIndentGuides } from '../../lib/editorIndentGuides';
 import { editorLineScroll } from '../../lib/editorLineScroll';
 import { watLanguage } from '../../lib/watLanguage';
@@ -614,6 +615,7 @@ export default function Workspace({ type, data, children }) {
       indentExtensions,
       editorTabKey,
       editorLineScroll,
+      editorDefinitions,
       showGuides ? editorIndentGuides : [],
     ],
     [
@@ -626,7 +628,7 @@ export default function Workspace({ type, data, children }) {
     ],
   );
 
-  const hasConsole = type !== 'cpp' && type !== 'shader';
+  const hasConsole = type !== 'cpp';
   // C++ puts its compiler controls here, where other projects have the console.
   const [cppDock, setCppDock] = useState(null);
   const [pythonControls, setPythonControls] = useState(null);
@@ -1301,7 +1303,8 @@ export default function Workspace({ type, data, children }) {
                         </li>
                       </ul>
                       <p>
-                        Fix shader compile messages in the preview status area.
+                        Shader compile errors and runtime messages appear in the
+                        Console panel.
                       </p>
                     </div>
                   </section>
@@ -1743,8 +1746,10 @@ export default function Workspace({ type, data, children }) {
         <ConsolePanel
           ref={consoleRef}
           lintSource={lintSource}
-          showProblems={!isWatMode && type !== 'python'}
-          showHelp={!isWatMode && type !== 'python'}
+          //Here we go again: Bearkirb fix later.
+          showProblems={!isWatMode && type !== 'python' && type !== 'shader'}
+          showHelp={!isWatMode && type !== 'python' && type !== 'shader'}
+          defaultOpen={type === 'shader'}
           onJump={jumpToProblem}
           onCommand={
             type === 'python'

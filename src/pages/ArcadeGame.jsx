@@ -3,7 +3,7 @@
  * @module pages/ArcadeGame
  */
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { games } from '../arcade/games';
@@ -12,6 +12,7 @@ import { useScores } from '../arcade/useScores';
 import RouteFallback from '../components/RouteFallback';
 import Hangar from '../arcade/slipstream/Hangar';
 import ArcadeProgram from '../arcade/ArcadeProgram';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 
 /**
  * The game card and leaderboard for one account.
@@ -20,6 +21,8 @@ import ArcadeProgram from '../arcade/ArcadeProgram';
  * @memberof module:pages/ArcadeGame~
  */
 function Game({ game, userId, loading }) {
+  const location = useLocation();
+  const returnTo = authLocationToReturnTo(location);
   const canvasRef = useRef(null);
   const runRef = useRef(null);
   const [status, setStatus] = useState('idle');
@@ -163,7 +166,7 @@ function Game({ game, userId, loading }) {
                       : 'Play'}
                 </button>
               ) : (
-                <Link className="arcade-play" to="/login">
+                <Link className="arcade-play" to="/login" state={{ returnTo }}>
                   Log in to play
                 </Link>
               )}

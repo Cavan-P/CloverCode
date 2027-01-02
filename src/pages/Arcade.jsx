@@ -3,13 +3,14 @@
  * @module pages/Arcade
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { games } from '../arcade/games';
 import { rankOf } from '../arcade/standing';
 import { useScores } from '../arcade/useScores';
 import ProgramThumbnail from '../components/ProgramThumbnail';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 
 /**
  * The saved thumbnail of a game's project. Shows nothing if there is none.
@@ -81,6 +82,8 @@ function ScoreRow({ game, userId, loading }) {
  */
 export default function Arcade() {
   const { session, loading } = useAuth();
+  const location = useLocation();
+  const returnTo = authLocationToReturnTo(location);
   const userId =
     session && !session.user.is_anonymous ? session.user.id : undefined;
 
@@ -123,7 +126,10 @@ export default function Arcade() {
         </div>
         {!loading && !userId ? (
           <p className="arcade-note">
-            <Link to="/login">Log in</Link> to see your high scores.
+            <Link to="/login" state={{ returnTo }}>
+              Log in
+            </Link>{' '}
+            to see your high scores.
           </p>
         ) : (
           <table className="arcade-table">

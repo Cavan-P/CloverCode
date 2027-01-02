@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 import { supabase } from '../lib/supabase';
 import { contentRequest } from '../lib/content-api';
 import { createComment } from '../lib/comment-actions';
@@ -15,6 +16,8 @@ export default function HelpResponseForm({
   visible = true,
   onReveal,
 }) {
+  const location = useLocation();
+  const returnTo = authLocationToReturnTo(location);
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState('');
   const [pending, setPending] = useState(false);
@@ -171,7 +174,10 @@ export default function HelpResponseForm({
         </form>
       ) : !session && visible && !thread.solved ? (
         <p>
-          <Link to="/login">Log in</Link> to answer this request.
+          <Link to="/login" state={{ returnTo }}>
+            Log in
+          </Link>{' '}
+          to answer this request.
         </p>
       ) : null}
       {owner && !thread.solved && !editing && (

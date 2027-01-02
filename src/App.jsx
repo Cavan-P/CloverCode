@@ -14,7 +14,7 @@ import {
   Navigate,
 } from 'react-router-dom';
 import { redirectLegacyUrl } from './lib/legacyUrl';
-import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
+import { AuthProvider, useAuth, signOut } from './lib/AuthContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import RouteScrollReset from './components/RouteScrollReset';
 import RecoverableBoundary from './components/RecoverableBoundary';
@@ -29,6 +29,7 @@ import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
 import { useMaintenance } from './lib/useMaintenance';
+import { authLocationToReturnTo } from './lib/authReturnTo';
 import './styles/status.css';
 import logo from './assets/logo.png';
 
@@ -55,6 +56,7 @@ const Contests = lazy(() => import('./pages/Contests'));
 const CreateContest = lazy(() => import('./pages/CreateContest'));
 const Arcade = lazy(() => import('./pages/Arcade'));
 const Help = lazy(() => import('./pages/Help'));
+const Learn = lazy(() => import('./pages/Learn'));
 const ArcadeGame = lazy(() => import('./pages/ArcadeGame'));
 
 /**
@@ -295,8 +297,9 @@ function Nav() {
           <NavLink to="/browse" end>
             Browse Projects
           </NavLink>
-          <NavLink to="/help">Help Requests</NavLink>
+          <NavLink to="/learn">Learn Programming</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
+          <NavLink to="/help">Help Requests</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">
             Arcade <span className="beta-tag">Beta</span>
@@ -463,7 +466,11 @@ function Nav() {
             </details>
           )}
           {!session && (
-            <Link className="nav-login" to="/login">
+            <Link
+              className="nav-login"
+              to="/login"
+              state={{ returnTo: authLocationToReturnTo(location) }}
+            >
               Login
             </Link>
           )}
@@ -698,6 +705,7 @@ function AppContent() {
               <Routes location={backgroundLocation || location}>
                 <Route path="/" element={<Navigate to="/browse" replace />} />
                 <Route path="/browse" element={<Home />} />
+                <Route path="/learn" element={<Learn />} />
                 <Route path="/help" element={<Help />} />
                 <Route path="/contests" element={<Contests />} />
                 <Route path="/arcade" element={<Arcade />} />

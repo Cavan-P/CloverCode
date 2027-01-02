@@ -9,6 +9,7 @@ import { allUnreadCount } from '../lib/content-api';
 import ProfileAvatar from './ProfileAvatar';
 import { useProfileStatus } from '../App';
 import DarkModeBtn from './DarkModeButton';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 
 /**
  * Navigation links, account menu and unread count.
@@ -87,6 +88,8 @@ export default function Nav() {
       </Link>
       <nav className="site-nav" aria-label="Main navigation">
         <Link to="/browse">Browse</Link>
+        <Link to="/learn">Learn Programming</Link>
+        <Link to="/docs">Documentation</Link>
         <Link to="/help">Help Requests</Link>
         <Link to="/contests">Contests</Link>
         <Link className="nav-create" to="/new">
@@ -168,7 +171,11 @@ export default function Nav() {
           </details>
         ) : (
           <>
-            <Link className="nav-auth" to="/login">
+            <Link
+              className="nav-auth"
+              to="/login"
+              state={{ returnTo: authLocationToReturnTo(location) }}
+            >
               Log in
             </Link>
           </>
