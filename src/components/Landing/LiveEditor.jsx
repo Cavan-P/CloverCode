@@ -908,7 +908,8 @@ export default function LiveEditor() {
           >
             {label}
           </button>
-        ))}
+        ))}{' '}
+        <span className="landing-demo-toolbar"> and so much more... </span>
       </div>
       <div className="playground-demo-panels">
         {preloaded.map((id) => (
