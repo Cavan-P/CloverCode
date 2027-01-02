@@ -166,6 +166,10 @@ export default function CodeEditor({
   documentation,
   onDocumentationSectionChange,
   contestRules,
+  contestStartDate,
+  contestEndDate,
+  contestLink,
+  contestName,
 }) {
   const { session } = useAuth();
   const currentUserId = providedUserId ?? session?.user.id;
@@ -835,6 +839,10 @@ export default function CodeEditor({
         documentation={documentation}
         setProjectActionError={setProjectActionError}
         contestRules={contestRules}
+        contestStartDate={contestStartDate}
+        contestEndDate={contestEndDate}
+        contestLink={contestLink}
+        contestName={contestName}
       />
       <Workspace
         type={projectType}
