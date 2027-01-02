@@ -1397,6 +1397,10 @@ svg.hero-spark {
   margin: auto;
 }
 
+.landing-section.landing-learn {
+  padding-bottom: 0;
+}
+
 .landing-section-heading {
   display: flex;
   align-items: end;
@@ -2162,7 +2166,15 @@ svg.hero-spark {
 
 @media (max-width: 900px) {
   .landing-nav nav {
-    display: none;
+    display: flex;
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 20px;
+    padding-top: 8px;
+  }
+  .landing-nav {
+    flex-wrap: wrap;
   }
   .landing-program-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2329,7 +2341,13 @@ svg.hero-spark {
   .landing-nav {
     padding: 15px 12px;
     gap: 8px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+  .landing-nav nav {
+    gap: 14px;
+    font-size: 12px;
+    min-width: 0;
+    flex-wrap: wrap;
   }
   .landing-nav-actions {
     gap: 6px;

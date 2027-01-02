@@ -4,6 +4,7 @@ import HotPrograms from './HotPrograms';
 import HeroSky from './HeroSky';
 import CommunityStats from './CommunityStats';
 import ScrollJourney from './ScrollJourney';
+import LearnVideo from '../LearnVideo';
 import useEditorTheme from '../../lib/useEditorTheme';
 import logo from '../../assets/logo.png';
 import ThemeIcon from '../ThemeIcon';
@@ -280,6 +281,7 @@ export default function Landing() {
           CloverCode
         </a>
         <nav aria-label="Main navigation">
+          <a href="#learn">Learn</a>
           <a href="#programs">Browse</a>
           <a href="#playground">Playground</a>
           <a href="#community">Our community</a>
@@ -447,6 +449,25 @@ export default function Landing() {
               </a>
             </div>
           </div>
+        </section>
+        <section
+          className="landing-section landing-learn"
+          id="learn"
+          aria-labelledby="landing-learn-title"
+        >
+          <div className="landing-section-heading">
+            <div>
+              <h2 id="landing-learn-title">
+                What is <span>Programming?</span>
+              </h2>
+              <p>
+                Take a little inspiration, then make something of your own.
+                <br />
+                Our programming courses are in the works.
+              </p>
+            </div>
+          </div>
+          <LearnVideo />
         </section>
         <HotPrograms />
         <section
