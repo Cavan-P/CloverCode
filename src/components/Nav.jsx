@@ -87,6 +87,8 @@ export default function Nav() {
       </Link>
       <nav className="site-nav" aria-label="Main navigation">
         <Link to="/browse">Browse</Link>
+        <Link to="/learn">Learn Programming</Link>
+        <Link to="/docs">Documentation</Link>
         <Link to="/help">Help Requests</Link>
         <Link to="/contests">Contests</Link>
         <Link className="nav-create" to="/new">

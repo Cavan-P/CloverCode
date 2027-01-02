@@ -71,7 +71,7 @@ export default function OfficialDocumentation({ section }) {
       >
         {references[section.id].map(([label, href]) => (
           <a key={href} href={href} target="_blank" rel="noopener noreferrer">
-            {label} ↗
+            {label}
           </a>
         ))}
       </nav>
