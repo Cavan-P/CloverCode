@@ -296,10 +296,10 @@ function Nav() {
           }}
         >
           <NavLink to="/browse" end>
-            Browse Projects
+            Browse
           </NavLink>
-          <NavLink to="/learn">Learn Programming</NavLink>
-          <NavLink to="/docs">Documentation</NavLink>
+          <NavLink to="/learn">Learn</NavLink>
+          <NavLink to="/docs">Docs</NavLink>
           <NavLink to="/help">Help Requests</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">
