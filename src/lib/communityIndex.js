@@ -6,8 +6,9 @@
 const isThread = (row) => ['help', 'questions'].includes(row.category);
 
 export function projectLanguage(code, type) {
-  if (['cpp', 'wat', 'shader', 'python'].includes(code?.kind)) return code.kind;
-  if (['cpp', 'wat', 'shader', 'python'].includes(type)) return type;
+  if (['cpp', 'wat', 'shader', 'python', 'ruby'].includes(code?.kind))
+    return code.kind;
+  if (['cpp', 'wat', 'shader', 'python', 'ruby'].includes(type)) return type;
   if (['pjs', 'p5', 'ctx2d'].includes(code?.renderer)) return code.renderer;
   if (code?.format === 'multifile' || type === 'html') return 'web';
   const source = typeof code === 'string' ? code : code?.source || '';
