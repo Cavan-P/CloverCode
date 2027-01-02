@@ -10,13 +10,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { CANVAS_SIZE, keyName } from '../../lib/cppGraphics';
 import { createCppMedia } from '../../lib/cppMedia';
 
 import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
 import { RUBY_ENTRY } from '../../lib/rubyProject';
-import { createPortal } from 'react-dom';
+import useRuntimeAutoRun from '../../lib/useRuntimeAutoRun';
 import { createRubyRunner } from '../../lib/rubyRunner';
 
 import '../../styles/python-output.css';
@@ -32,31 +33,36 @@ const STATUS = {
 
 const RESOLUTION = 2;
 const RubyOutput = forwardRef(function RubyOutput(
-  { files, controls, onConsole, onDiagnostics },
+  { files, controls, onConsole, onDiagnostics, autoRun = true },
   ref,
 ) {
   const runner = useRef(null);
   const latest = useRef(0);
   const canvas = useRef(null);
   const drawn = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Press Run to start your program.');
+  const [status, setStatus] = useState('Ready.');
 
   const media = useRef(null);
 
   useEffect(
-    () => () => {
-      runner.current?.dispose();
-      media.current?.dispose();
-    },
-    [],
+      () => () => {
+          runner.current?.dispose();
+          media.current?.dispose();
+      },
+      [],
   );
+
+  useRuntimeAutoRun({
+      files,
+      autoRun,
+      run,
+      stop: () => runner.current?.stop(),
+  });
 
   async function run() {
     const id = ++latest.current;
 
     runner.current ??= createRubyRunner();
-    setBusy(true);
     onConsole([], true);
 
     onDiagnostics('');
@@ -108,7 +114,6 @@ const RubyOutput = forwardRef(function RubyOutput(
       onDiagnostics(text);
     }
 
-    setBusy(false);
     setStatus(STATUS[result.status]);
   }
 
@@ -147,17 +152,11 @@ const RubyOutput = forwardRef(function RubyOutput(
     <div className="python-output">
       {controls &&
         createPortal(
-          <button
-            type="button"
-            className="shader-control-button"
-            onClick={busy ? () => runner.current.stop() : run}
-          >
-            {busy ? 'Stop' : 'Run'}
-          </button>,
+          <span className="runtime-heading-status" role="status" title={status}>
+            {status}
+          </span>,
           controls,
         )}
-
-      <p role="status">{status}</p>
 
       <div className="cpp-screen">
         <canvas

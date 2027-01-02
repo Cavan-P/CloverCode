@@ -81,6 +81,7 @@ export default function Project() {
     contest: null,
     error: '',
   });
+  const [entryContest, setEntryContest] = useState(null);
 
   const profile = useProfileStatus(session?.user?.id);
 
@@ -233,6 +234,39 @@ export default function Project() {
     };
   }, [project?.id]);
 
+  useEffect(() => {
+    if (!project?.id) return;
+    let active = true;
+    setEntryContest(null);
+
+    async function loadEntryContest() {
+      const { data: entry, error: entryError } = await supabase
+        .from('contest_entries')
+        .select('contest_id')
+        .eq('project_id', project.id)
+        .maybeSingle();
+      if (!active) return;
+      if (entryError || !entry?.contest_id) return;
+
+      const { data: contest, error: contestError } = await supabase
+        .from('contests')
+        .select('id,project_id,projects(id,title)')
+        .eq('id', entry.contest_id)
+        .maybeSingle();
+      if (!active || contestError || !contest) return;
+
+      setEntryContest({
+        link: `/project/${contest.project_id}`,
+        name: contest.projects?.title,
+      });
+    }
+
+    void loadEntryContest();
+    return () => {
+      active = false;
+    };
+  }, [project?.id]);
+
   if (
     authLoading ||
     loading ||
@@ -279,6 +313,10 @@ export default function Project() {
         helpRequestCallbackRef={helpRequestCallbackRef}
         setProjectActionError={setProjectActionError}
         contestRules={contestData.contest?.rules}
+        contestStartDate={contestData.contest?.start_date}
+        contestEndDate={contestData.contest?.end_date}
+        contestLink={entryContest?.link}
+        contestName={entryContest?.name}
       />
       {projectActionError && (
         <p className="discussion-error" role="alert">

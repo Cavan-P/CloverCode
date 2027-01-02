@@ -64,9 +64,8 @@ function VisibilityBadge({ project, currentUserId }) {
  */
 function Title({ project, to }) {
   const title = project?.title ?? 'New Project';
-  document.title = `${title} | CloverCode`;
   return (
-    <h1>
+    <h1 data-page-title={title}>
       {to ? (
         <Link to={to} title="View program">
           {title}
@@ -441,9 +440,27 @@ export default function Heading({
   currentUserId,
   documentation,
   contestRules,
+  contestStartDate,
+  contestEndDate,
+  contestLink,
+  contestName,
   setProjectActionError,
   titleTo,
 }) {
+  const formattedStartDate = contestStartDate
+    ? new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(new Date(contestStartDate))
+    : '';
+  const formattedEndDate = contestEndDate
+    ? new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(new Date(contestEndDate))
+    : '';
   return (
     <section className="project-heading">
       <div className="project-heading-content">
@@ -464,6 +481,12 @@ export default function Heading({
               />
             )}
         </div>
+        {contestLink && (
+          <div className="project-author-pill contest-link">
+            Entry to{' '}
+            <Link to={contestLink}>{contestName || 'this contest'}</Link>
+          </div>
+        )}
         <ParentProjectInfo
           key={project.parent_project_id || 'original'}
           project={project}
@@ -488,6 +511,15 @@ export default function Heading({
           <>
             <AuthorBar project={project} />
             <ContributorsBar project={project} />
+            {(formattedStartDate || formattedEndDate) && (
+              <div className="contest-program-dates" aria-label="Contest dates">
+                <strong>Contest dates: </strong>
+                <span>
+                  {formattedStartDate || 'No start date'} -{' '}
+                  {formattedEndDate || 'No end date'}
+                </span>
+              </div>
+            )}
             {contestRules && (
               <p className="contest-program-rules-text">{contestRules}</p>
             )}

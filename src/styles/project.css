@@ -54,6 +54,36 @@
   overflow-wrap: anywhere;
 }
 
+.contest-link {
+  width: fit-content;
+  margin-top: 10px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.contest-link a {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.contest-link a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.contest-link a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .project-parent-info {
   color: var(--muted);
 }
@@ -217,6 +247,15 @@
   .project-title-row {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .contest-link {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .contest-link a {
+    max-width: min(220px, calc(100vw - 120px));
   }
 
   .project-heading-actions {
@@ -1510,7 +1549,9 @@
 }
 
 .project-settings-modal {
-  width: min(440px, 100%);
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1632,6 +1673,47 @@
   margin: -6px 0 0;
   color: var(--muted);
   font-size: 12px;
+}
+
+.project-settings-contest {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.project-settings-contest h3 {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+
+.project-settings-contest > label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.project-settings-contest textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 96px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.project-settings-contest textarea:focus-visible,
+.project-settings-contest input:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary), transparent 84%);
 }
 
 .project-settings-visibility {

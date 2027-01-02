@@ -166,6 +166,10 @@ export default function CodeEditor({
   documentation,
   onDocumentationSectionChange,
   contestRules,
+  contestStartDate,
+  contestEndDate,
+  contestLink,
+  contestName,
 }) {
   const { session } = useAuth();
   const currentUserId = providedUserId ?? session?.user.id;
@@ -715,6 +719,7 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function restartProgram() {
+    if (isCppMode) return void cppRef.current?.run();
     if (isPythonMode) return void pythonRef.current?.run();
     if (isRubyMode) return void rubyRef.current?.run();
     flushPreview(previewInput);
@@ -834,6 +839,10 @@ export default function CodeEditor({
         documentation={documentation}
         setProjectActionError={setProjectActionError}
         contestRules={contestRules}
+        contestStartDate={contestStartDate}
+        contestEndDate={contestEndDate}
+        contestLink={contestLink}
+        contestName={contestName}
       />
       <Workspace
         type={projectType}
@@ -843,10 +852,7 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview:
-            isCppMode || isPythonMode || isRubyMode
-              ? undefined
-              : setAutoPreview,
+          setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -929,7 +935,7 @@ export default function CodeEditor({
             save,
             editorReady,
             documentation,
-            restartProgram: isCppMode ? undefined : restartProgram,
+            restartProgram,
             saveProjectError,
             saveProjectStatus,
           }}
