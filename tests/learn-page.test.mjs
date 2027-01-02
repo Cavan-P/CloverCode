@@ -49,7 +49,9 @@ test('app and landing expose Learn, with the video section before Browse', async
     new URL('src/components/Landing/Landing.jsx', root),
     'utf8',
   );
-  assert.match(app, /<NavLink to="\/learn">Learn Programming<\/NavLink>/);
+  assert.match(app, /<NavLink to="\/learn">Learn<\/NavLink>/);
+  assert.match(app, /<NavLink to="\/docs">Docs<\/NavLink>/);
+  assert.match(app, /<NavLink to="\/browse" end>\s*Browse\s*<\/NavLink>/);
   assert.ok(
     app.indexOf('<NavLink to="/docs">') < app.indexOf('<NavLink to="/help">'),
   );
