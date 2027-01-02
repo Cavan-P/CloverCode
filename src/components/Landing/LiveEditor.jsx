@@ -3,7 +3,7 @@ import Workspace from '../CodeEditor/Workspace';
 import RestartButton from '../CodeEditor/Buttons/RestartButton';
 import buildJs from '../../lib/JSCodeBuilder';
 import useLivePreview from '../../lib/useLivePreview';
-import { arcadeStarter } from './arcadeStarter';
+import { arcadeStarter, shaderStarter } from './arcadeStarter';
 import {
   bundleProjectFiles,
   getStarterContent,
@@ -11,8 +11,16 @@ import {
   normalizeFileName,
   sortFilesForTabs,
 } from '../../lib/projectFiles';
+import {
+  getShaderPassStarter,
+  getShaderProjectFiles,
+  getShaderRuntimeUrl,
+  DEFAULT_SHADER_BUFFER_OPTIONS,
+  SHADER_ASSETS,
+} from '../../lib/shaderProject';
 
 const starterFiles = arcadeStarter;
+const shaderFileTxt = shaderStarter;
 
 function HtmlDemo({ active }) {
   const [files, setFiles] = useState(starterFiles);
@@ -181,70 +189,6 @@ function HtmlDemo({ active }) {
 }
 
 const sketches = {
-  pjs: `// Feel free to tweak any of the numbers to see what they do.
-// Please be aware that Processing.js is outdated and only kept for backwards compatibility with Khan Academy programs.
-var ballRadius = 10;
-var ballX = 200,
-    ballY = 400-ballRadius;
-var xVelocity = -5,
-    yVelocity = -5;
-var paddleWidth = 100;
-var paddleY = height-20;
-var score = 0;
-var topScore = 0;
-var going = false;
-noStroke(); // Remove outlines from shapes.
-draw = function() {
-    background(0, 128, 0);
-    fill(255, 255, 0);
-    rect(mouseX-paddleWidth/2, paddleY, paddleWidth, 10);
-    fill(255); // same as: fill(255, 255, 255);
-    textAlign(LEFT);
-    text("Score:", 20, 20);
-    text("High score:", 20, 32);
-    text(score, 90, 20);
-    text(topScore, 90, 32);
-    if(!going) {
-        ballX = mouseX;
-        ballY = 400-ballRadius;
-        textAlign(CENTER, CENTER); // Center the text
-        textSize(24);
-        text("Click to start the game", width/2, height/2-12);
-        textSize(12);
-        text("Move your mouse to control the paddle.", width/2, height/2+12);
-    } else {
-        ballX += xVelocity; // same as: ballX = ballX + ballVelocity;
-        ballY += yVelocity;
-        // Now, we check for collision with the left, right and top sides.
-        if(ballX <= ballRadius || ballX >= width-ballRadius) {
-            xVelocity = -xVelocity; // bounce
-            score++; // same as: score = score + 1;
-        }
-        if(ballY <= ballRadius) {
-            yVelocity = -yVelocity;
-            score++;
-        }
-        // Collide with paddle
-        if(ballY >= paddleY-ballRadius && ballX >= mouseX-paddleWidth/2 && ballX <= mouseX+paddleWidth/2) {
-            yVelocity = -yVelocity;
-            ballY = paddleY-ballRadius; // Prevent "paddle skating"
-            score++;
-        }
-        if(score > topScore) {
-            topScore = score;
-        }
-        if(ballY > height) {
-            going = false;
-            score = 0;
-        }
-    }
-    fill(255);
-    ellipse(ballX, ballY, ballRadius*2, ballRadius*2);
-};
-mouseClicked = function() {
-    going = true; // start the game
-};
-`,
   p5: `// Click to plant flowers. Try changing petal size or colors.
 const flowers = [{x: 210, y: 190, color: 180}];
 function setup() { createCanvas(420, 420); }
@@ -454,6 +398,72 @@ function draw(){
 
 draw();
 `,
+  python: `# HIT RESTART OR RUN
+# SPAM RESTART OR RUN FOR INFINITE COOLNESS (generates a new one each time)
+
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.collections import PolyCollection
+
+# set to a number to recreate a picture
+SEED = random.randrange(1_000_000)  
+random.seed(SEED)
+
+# higher = smaller tiles
+LEVEL = random.choice([4, 5])       
+PHI = (1 + 5 ** 0.5) / 2
+
+PALETTES = [
+    ["#0b132b", "#ff5d73", "#ffd166", "#06d6a0", "#f8f4e3"],
+    ["#1d3557", "#e63946", "#f1faee", "#a8dadc", "#ffb703"],
+    ["#2b2d42", "#ef233c", "#edf2f4", "#8d99ae", "#fca311"],
+    ["#10002b", "#7b2cbf", "#ff9e00", "#e0aaff", "#00f5d4"],
+]
+colors = random.sample(random.choice(PALETTES), 5)
+groups = [colors[:3], colors[3:]]   # thin tiles, thick tiles
+
+# Start with a wheel of 10 triangles (points are complex numbers)
+triangles = []
+for i in range(10):
+    b = 5.2 * np.exp(1j * (2 * i - 1) * np.pi / 10)
+    c = 5.2 * np.exp(1j * (2 * i + 1) * np.pi / 10)
+    if i % 2 == 0:
+        b, c = c, b
+    triangles.append((0, 0j, b, c))
+
+# Repeatedly split each triangle into smaller ones
+for _ in range(LEVEL):
+    smaller = []
+    for kind, a, b, c in triangles:
+        if kind == 0:
+            p = a + (b - a) / PHI
+            smaller += [(0, c, p, b), (1, p, c, a)]
+        else:
+            q = b + (a - b) / PHI
+            r = b + (c - b) / PHI
+            smaller += [(1, r, c, a), (1, q, r, b), (0, r, q, a)]
+    triangles = smaller
+
+# Color in rings around the center to keep the symmetry
+chosen, shapes, fills = {}, [], []
+for kind, a, b, c in triangles:
+    key = (kind, round(abs(b + c) / 2, 3))
+    if key not in chosen:
+        chosen[key] = random.choice(groups[kind])
+    shapes.append([(z.real, z.imag) for z in (a, b, c)])
+    fills.append(chosen[key])
+
+fig, ax = plt.subplots(figsize=(7.2, 6), dpi=200)
+ax.add_collection(PolyCollection(shapes, facecolors=fills, edgecolors=fills,linewidths=0.3, antialiaseds=False))
+ax.set_xlim(-3.6, 3.6)
+ax.set_ylim(-3, 3)
+ax.set_aspect("equal")
+ax.axis("off")
+ax.set_title(f"#{SEED}")
+plt.tight_layout(pad=0.2)
+plt.show()
+`,
 };
 
 function SketchDemo({ initialRenderer, active }) {
@@ -462,7 +472,6 @@ function SketchDemo({ initialRenderer, active }) {
   const [source, setSource] = useState(sketches[initialRenderer]);
   const [title, setTitle] = useState(
     {
-      pjs: 'Paddle ball',
       p5: 'Plant a little garden',
       ctx2d: 'Rainy window',
     }[initialRenderer],
@@ -565,13 +574,303 @@ function SketchDemo({ initialRenderer, active }) {
   );
 }
 
+function PythonDemo({ active }) {
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const [source, setSource] = useState(sketches['python']);
+  const files = useMemo(() => [{ name: 'main.py', content: source }], [source]);
+  const [title, setTitle] = useState('Penrose Tiling');
+  const [notice, setNotice] = useState(
+    'Play in the preview, or change the code to make it yours.',
+  );
+  const previewRef = useRef(null);
+  const pythonRef = useRef(null);
+  const input = useMemo(
+    () => ({
+      editedSource: source,
+      files,
+      projectType: 'python',
+      projectKey: 'python',
+      canvasWidth: 420,
+      canvasHeight: 420,
+      editorTitle: title,
+      pyRenderer: 'python',
+    }),
+    [source, files, title],
+  );
+  const [settled, flushPreview] = useLivePreview(input, previewRef);
+  const code = useMemo(
+    () => ({
+      format: 'single',
+      source: settled.editedSource,
+    }),
+    [settled],
+  );
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>A live sketch you can change.</span>
+        <button
+          type="button"
+          className="landing-text-button"
+          onClick={() => {
+            setSource(sketches.python);
+            flushPreview({ ...input, editedSource: sketches.python });
+            setPreviewVersion((version) => version + 1);
+          }}
+        >
+          Reset demo
+        </button>
+      </div>
+      <Workspace
+        type="python"
+        data={{
+          allowFullscreen: false,
+          matchPreviewHeight: true,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle: title,
+          setEditorTitle: setTitle,
+          editorReady: true,
+          editedSource: source,
+          setEditedSource: setSource,
+          files,
+          previewRef,
+          pythonRef,
+          previewVersion,
+          liveCode: code,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: () => {},
+          saveFromShortcut: () =>
+            setNotice('Open the full editor to save your program.'),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              flushPreview(input);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice}
+      </p>
+    </div>
+  );
+}
+
+function ShaderDemo({ active }) {
+  const [files, setFiles] = useState(shaderFileTxt);
+  const [activeFileName, setActiveFileName] = useState('image.glsl');
+  const [editorTitle, setEditorTitle] = useState('Broccoli Fields Forever');
+  const [previewEntry, setPreviewEntry] = useState('image.glsl');
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [settledFiles, setSettledFiles] = useState(files);
+  const previewRef = useRef(null);
+  const [shaderBufferOptions, setShaderBufferOptions] = useState({});
+  const [shaderPaused, setShaderPaused] = useState(false);
+  const shaderFiles = useMemo(
+    () =>
+      files
+        .filter((file) => file.name.toLowerCase().endsWith('.glsl'))
+        .map((file) => file.name),
+    [files, true],
+  );
+  const hiddenFileNames = files
+    .filter((file) => !file.name.toLowerCase().endsWith('.glsl'))
+    .map((file) => file.name);
+  const shaderRuntimeUrl = useMemo(
+    () => getShaderRuntimeUrl(window.location.origin, import.meta.env.BASE_URL),
+    [],
+  );
+  const liveShaderProjectFiles = useMemo(
+    () => getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl),
+    [files, true, shaderFiles, shaderRuntimeUrl],
+  );
+
+  const savedShaderProjectFiles = useMemo(
+    () =>
+      getShaderProjectFiles(
+        files,
+        shaderFiles,
+        shaderRuntimeUrl,
+        shaderBufferOptions,
+      )[(files, true, shaderBufferOptions, shaderFiles, shaderRuntimeUrl)],
+  );
+  const liveCode = useMemo(
+    () => ({
+      format: 'single',
+      source: bundleProjectFiles(liveShaderProjectFiles, 'index.html'),
+    }),
+    [liveShaderProjectFiles, previewEntry],
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledFiles(files), 350);
+    return () => window.clearTimeout(timer);
+  }, [files]);
+
+  useEffect(() => {
+    const navigate = (event) => {
+      if (
+        !previewRef.current?.isMessageFromPreview(event.source) ||
+        event.data?.type !== 'kacl:navigate-file'
+      )
+        return;
+      const target = files.find(
+        (file) =>
+          isHtmlFile(file.name) &&
+          file.name.toLowerCase() === String(event.data.file).toLowerCase(),
+      );
+      if (target) setPreviewEntry(target.name);
+    };
+    window.addEventListener('message', navigate);
+    return () => window.removeEventListener('message', navigate);
+  }, [files]);
+
+  function checkedName(rawName, oldName) {
+    const result = normalizeFileName(rawName);
+    if (!result.ok) return result;
+    if (
+      files.some(
+        (file) =>
+          file.name !== oldName &&
+          file.name.toLowerCase() === result.name.toLowerCase(),
+      )
+    )
+      return { ok: false, error: 'A file with that name already exists.' };
+    return result;
+  }
+
+  function addFile(rawName) {
+    const result = checkedName(rawName);
+    if (!result.ok) return result;
+    setFiles((current) =>
+      sortFilesForTabs([
+        ...current,
+        { name: result.name, content: getStarterContent(result.name) },
+      ]),
+    );
+    setActiveFileName(result.name);
+    return result;
+  }
+
+  function renameFile(oldName, rawName) {
+    if (oldName === 'index.html')
+      return { ok: false, error: 'Keep index.html as your starting page.' };
+    const result = checkedName(rawName, oldName);
+    if (!result.ok) return result;
+    setFiles((current) =>
+      sortFilesForTabs(
+        current.map((file) =>
+          file.name === oldName ? { ...file, name: result.name } : file,
+        ),
+      ),
+    );
+    if (activeFileName === oldName) setActiveFileName(result.name);
+    if (previewEntry === oldName)
+      setPreviewEntry(isHtmlFile(result.name) ? result.name : 'index.html');
+    return result;
+  }
+
+  function deleteFile(name) {
+    if (name === 'image.glsl')
+      return { ok: false, error: 'Keep image.glsl as your starting page.' };
+    setFiles((current) => current.filter((file) => file.name !== name));
+    if (activeFileName === name) setActiveFileName('image.glsl');
+    if (previewEntry === name) setPreviewEntry('image.glsl');
+    return { ok: true };
+  }
+
+  function reset() {
+    setFiles(shaderFiles);
+    setSettledFiles(shaderFiles);
+    setActiveFileName('image.glsl');
+    setPreviewEntry('image.glsl');
+    setEditorTitle('Broccoli Fields Forever');
+    setPreviewVersion((value) => value + 1);
+    setNotice('Fresh canvas. Try something new!');
+  }
+
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>No account needed. Changes here are just for fun.</span>
+        <button type="button" className="landing-text-button" onClick={reset}>
+          Reset demo
+        </button>
+      </div>
+      <Workspace
+        type="shader"
+        data={{
+          matchPreviewHeight: true,
+          allowFullscreen: false,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle,
+          setEditorTitle,
+          editorReady: true,
+          files,
+          activeFileName,
+          setActiveFileName,
+          entryFile: 'image.glsl',
+          previewVersion,
+          previewRef,
+          liveCode,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          addFile,
+          renameFile,
+          deleteFile,
+          shaderBufferOptions,
+          setShaderBufferOptions,
+          defaultShaderBufferOptions: DEFAULT_SHADER_BUFFER_OPTIONS,
+          shaderPaused,
+          setShaderPaused,
+          updateFileContent: (name, content) =>
+            setFiles((current) =>
+              current.map((file) =>
+                file.name === name ? { ...file, content } : file,
+              ),
+            ),
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: setNotice,
+          saveFromShortcut: () =>
+            setNotice(
+              'This is a temporary playground. Open the full editor to save a program.',
+            ),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              setSettledFiles(files);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice ||
+          'Tip: select style.css and click a color to try the color picker.'}
+      </p>
+    </div>
+  );
+}
+
 export default function LiveEditor() {
   const [type, setType] = useState('html');
   const [preloaded, setPreloaded] = useState(['html']);
 
   useEffect(() => {
     // Let HTML paint first, then warm every runtime without waiting for a click.
-    const timers = ['pjs', 'p5', 'ctx2d'].map((id, index) =>
+    const timers = ['p5', 'ctx2d', 'python', 'shader'].map((id, index) =>
       window.setTimeout(
         () => {
           setPreloaded((current) =>
@@ -596,9 +895,10 @@ export default function LiveEditor() {
       <div className="playground-types" aria-label="Example code type">
         {[
           ['html', 'HTML / CSS / JS'],
-          ['pjs', 'Processing.js'],
           ['p5', 'p5.js'],
           ['ctx2d', 'Canvas 2D'],
+          ['python', 'Python'],
+          ['shader', 'GLSL ES 3.0'],
         ].map(([id, label]) => (
           <button
             type="button"
@@ -608,7 +908,8 @@ export default function LiveEditor() {
           >
             {label}
           </button>
-        ))}
+        ))}{' '}
+        <span className="landing-demo-toolbar"> and so much more... </span>
       </div>
       <div className="playground-demo-panels">
         {preloaded.map((id) => (
@@ -620,6 +921,10 @@ export default function LiveEditor() {
           >
             {id === 'html' ? (
               <HtmlDemo active={type === id} />
+            ) : id === 'python' ? (
+              <PythonDemo active={type === id} />
+            ) : id === 'shader' ? (
+              <ShaderDemo active={type === id} />
             ) : (
               <SketchDemo initialRenderer={id} active={type === id} />
             )}

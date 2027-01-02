@@ -288,3 +288,188 @@ setTimeout(blink, 2000);
 wakeUp();`,
   },
 ];
+
+export const shaderStarter = [
+  {
+    name: 'image.glsl',
+    content: `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 fragColor;
+uniform vec2 uResolution;
+uniform sampler2D channel_render;
+
+//Bloom tuning constants.  Using uniform naming convention because that is usually what these would be. (Hint for upcoming feature)
+const float uSpread = 12.0;
+const float uThreshold = 0.8;
+const float uIntensity = 1.7;
+
+//Brightness function
+float getLuminance(vec3 color) {
+  return dot(color, vec3(0.2126, 0.7152, 0.0722));
+}
+
+//Tonemapping to reduce bloom hdr to sdr
+vec3 ACES(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+//Define textures to input into the bloom pass.
+#define uTexture channel_render
+#define vUv uv
+
+//Bloom main loop
+void main() {
+  vec4 baseColor = texture(uTexture, vUv);
+  vec2 texelSize = (1.0 / uResolution) * uSpread;
+
+  vec3 bloom = vec3(0.0);
+  float totalWeight = 0.0;
+  //9x9 gaussian blur kernel
+  for (int x = -4; x <= 4; x++) {
+    for (int y = -4; y <= 4; y++) {
+      vec2 offset = vec2(float(x), float(y)) * texelSize;
+      vec3 sampleColor = texture(uTexture, vUv + offset, 4.0).rgb;
+      float luma = getLuminance(sampleColor);
+      float contribution = smoothstep(uThreshold - 0.3, uThreshold + 0.3, luma);
+      float weight = exp(-0.5 * float(x * x + y * y));
+      bloom += sampleColor * contribution * weight;
+      totalWeight += weight;
+    }
+  }
+
+  bloom /= totalWeight;
+
+  //Composite the bloom and normal color.
+  vec3 finalColor = baseColor.rgb + (bloom * uIntensity);
+  fragColor = vec4(ACES(finalColor * 1.1) * 1.1, baseColor.a);
+}
+`,
+  },
+  {
+    name: 'render.glsl',
+    content: `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 fragColor;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform vec4 uMouse;
+uniform sampler2D asset_cubemap;
+
+//Rotation matricies for camera movement.
+mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1,0,0, 0,c,s, 0,-s,c); }
+mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c,0,-s, 0,1,0, s,0,c); }
+
+//Distance estimator by the one and only michael0884 on https://jbaker.graphics/writings/DEC.html
+vec3 orbitColor;
+float de( vec3 p ) {
+  //Too many trees
+  float scale = 1.9073f;
+  float angle1 = -9.83f;
+  float angle2 = -1.16f;
+  vec3 shift = vec3( -3.908f, -4.793f, 4.195f );
+  vec3 color = vec3( -0.14, 0.1f, -0.01f );
+  vec2 a1 = vec2(sin(angle1), cos(angle1));
+  vec2 a2 = vec2(sin(angle2), cos(angle2));
+  mat2 rmZ = mat2(a1.y, a1.x, -a1.x, a1.y);
+  mat2 rmX = mat2(a2.y, a2.x, -a2.x, a2.y);
+  float s = 1.0;
+  orbitColor = vec3( 0.0f );
+  for (int i = 0; i <11; ++i) {
+    p.xyz = abs(p.xyz);
+    p.xy *= rmZ;
+    p.xy += min( p.x - p.y, 0.0 ) * vec2( -1., 1. );
+    p.xz += min( p.x - p.z, 0.0 ) * vec2( -1., 1. );
+    p.yz += min( p.y - p.z, 0.0 ) * vec2( -1., 1. );
+    p.yz *= rmX;
+    p *= scale;
+    s *= scale;
+    p.xyz += shift;
+    orbitColor = max( orbitColor, p.xyz * color);
+  }
+  vec3 d = abs( p ) - vec3( 6.0f );
+  return ( min( max( d.x, max( d.y, d.z ) ), 0.0 ) + length( max( d, 0.0 ) ) ) / s;
+}
+
+//Tonemapping for alternate use as a color cruncher
+vec3 ACES(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+//Gets the surface normal of the landscape at ray hit.
+vec3 delf(vec3 p){
+  float mid=de(p);
+  vec2 e=vec2(0.001,0.0);
+  return normalize(vec3(mid-de(p+e.xyy),mid-de(p+e.yxy),mid-de(p+e.yyx)));
+}
+
+//Skybox sampling function.
+const vec2 invAtan = vec2(0.1591, 0.3183);
+vec2 sampleSphericalMap(vec3 dir) {
+  vec3 d = normalize(dir);
+  vec2 uv = vec2(atan(d.z, d.x), asin(d.y));
+  uv *= invAtan;
+  uv += 0.5;
+  return uv;
+}
+
+//Raymarch main loop.
+void main() {
+  
+  vec2 mou=vec2(0.5)*uResolution.xy;
+  if(uMouse.x>1.0&&uMouse.y>1.0){
+    mou=uMouse.xy;
+  }
+  //Init output color.
+  fragColor=vec4(1.0);
+
+  //Screenspace
+  vec2 vuv=(gl_FragCoord.xy/uResolution.xx)-vec2(0.5,0.5*(uResolution.x/uResolution.y));
+
+  //init ray origin and direction.
+  vec3 ro=vec3(-1.9,5.5,-1.5);
+  vec3 iro=ro;
+  vec3 rd=vec3(vuv,0.99);
+  rd=normalize(rd);
+  rd=rd*rotX((mou.y/uResolution.y-0.5)*3.0);
+  rd=rd*rotY(-(mou.x/uResolution.x-0.5)*3.0);
+
+  //raymarch loop
+  float tot=0.0;
+  for(int i=0;i<60;i++){
+    float dis=de(ro-rd*0.001)-0.0005;
+    ro+=rd*dis*1.5;
+    tot+=(dis)*0.1;
+  }
+
+  float d=distance(iro,ro);
+
+  //if no hit, add the sky texture
+  if(d>15.0){
+    fragColor.rgb=ACES(pow(texture(asset_cubemap,sampleSphericalMap(rd*vec3(1,2,1))).rgb*1.2,vec3(0.7)))*1.1;
+  }else{
+
+    //Calculate lighting
+  vec3 norm=delf(ro);
+  vec3 lightPos=normalize(vec3(-3,-2,-0.2));
+  vec3 fog=ACES(4.0/vec3(d));
+  float li=dot(rd,norm)*0.5+dot(norm,lightPos)*0.05+0.3-tot;
+  float spec=pow((dot(norm,lightPos)*0.5+0.5),2.0);
+  fragColor.rgb=vec3((li*orbitColor*fog*0.7+spec*0.4*vec3(1,0.95,0.8)))*1.1;
+}
+  
+}
+`,
+  },
+];

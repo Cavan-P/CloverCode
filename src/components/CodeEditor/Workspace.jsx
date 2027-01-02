@@ -786,7 +786,9 @@ export default function Workspace({ type, data, children }) {
                         : 'JS'
                       : type === 'shader'
                         ? 'GLSL ES 3'
-                        : 'HTML')}
+                        : type === 'python'
+                          ? 'Python'
+                          : 'HTML')}
               </label>
               {isJsMode && (
                 <select
