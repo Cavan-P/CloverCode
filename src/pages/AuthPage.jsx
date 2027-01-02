@@ -6,13 +6,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { signIn, useAuth } from '../lib/AuthContext';
-import {
-  authRedirectUrl,
-  clearAuthReturnTo,
-  normalizeAuthReturnTo,
-  readAuthReturnTo,
-  saveAuthReturnTo,
-} from '../lib/authReturnTo';
+import { authRedirectUrl, normalizeAuthReturnTo } from '../lib/authReturnTo';
 import PlayfulAvatar from '../components/Landing/PlayfulAvatar';
 
 const GITHUB_ICON = 'https://cdn.simpleicons.org/github/000000';
@@ -189,14 +183,10 @@ export default function AuthPage() {
   const signup = location.pathname === '/register';
   const queryReturnTo = new URLSearchParams(location.search).get('returnTo');
   const returnTo = normalizeAuthReturnTo(
-    location.state?.returnTo ?? queryReturnTo ?? readAuthReturnTo(),
+    location.state?.returnTo ?? queryReturnTo,
   );
-  saveAuthReturnTo(returnTo);
 
-  if (session) {
-    clearAuthReturnTo();
-    return <Navigate to={returnTo} replace />;
-  }
+  if (session) return <Navigate to={returnTo} replace />;
 
   return (
     <main className="auth-page">

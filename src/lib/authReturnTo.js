@@ -18,6 +18,7 @@ export function normalizeAuthReturnTo(value) {
     typeof value !== 'string' ||
     !value.startsWith('/') ||
     value.startsWith('//') ||
+    value.includes('\\') ||
     AUTH_ROUTES.test(value)
   ) {
     return '/browse';

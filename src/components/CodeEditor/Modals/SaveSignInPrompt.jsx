@@ -7,7 +7,7 @@ import { useAuth } from '../../../lib/AuthContext';
 export default function SaveSignInPrompt({ onClose }) {
   const { refreshSession } = useAuth();
   const location = useLocation();
-  const returnTo = authLocationToReturnTo(location);
+  const query = `?returnTo=${encodeURIComponent(authLocationToReturnTo(location))}`;
   const closeRef = useRef(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
@@ -73,8 +73,7 @@ export default function SaveSignInPrompt({ onClose }) {
         <div className="project-settings-actions">
           <Link
             className="button-primary"
-            to="/login"
-            state={{ returnTo }}
+            to={`/login${query}`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -82,8 +81,7 @@ export default function SaveSignInPrompt({ onClose }) {
           </Link>
           <Link
             className="button-secondary"
-            to="/register"
-            state={{ returnTo }}
+            to={`/register${query}`}
             target="_blank"
             rel="noopener noreferrer"
           >
