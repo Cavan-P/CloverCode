@@ -57,7 +57,7 @@ def main():
 
     # Namecheap's separate FTP account is jailed to public_html. Work only
     # below the directory shown after login; never delete remote files.
-    with FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
+    with FTP_TLS(context=ssl.create_default_context(), timeout=120) as ftp:
         ftp.connect(HOST, 21)
         ftp.login(USER, password)
         ftp.prot_p()
@@ -79,4 +79,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    for attempt in range(3):
+        try:
+            main()
+            break
+        except (OSError, EOFError):
+            if attempt == 2:
+                raise
+            print("Upload failed, retrying...")
