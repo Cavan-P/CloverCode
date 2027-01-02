@@ -438,6 +438,8 @@ export default function Heading({
   contestRules,
   contestStartDate,
   contestEndDate,
+  contestLink,
+  contestName,
   setProjectActionError,
   titleTo,
 }) {
@@ -475,6 +477,12 @@ export default function Heading({
               />
             )}
         </div>
+        {contestLink && (
+          <div className="project-author-pill contest-link">
+            Entry to{' '}
+            <Link to={contestLink}>{contestName || 'this contest'}</Link>
+          </div>
+        )}
         <ParentProjectInfo
           key={project.parent_project_id || 'original'}
           project={project}
