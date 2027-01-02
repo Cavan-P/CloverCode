@@ -9,6 +9,7 @@ import { allUnreadCount } from '../lib/content-api';
 import ProfileAvatar from './ProfileAvatar';
 import { useProfileStatus } from '../App';
 import DarkModeBtn from './DarkModeButton';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 
 /**
  * Navigation links, account menu and unread count.
@@ -170,7 +171,11 @@ export default function Nav() {
           </details>
         ) : (
           <>
-            <Link className="nav-auth" to="/login">
+            <Link
+              className="nav-auth"
+              to="/login"
+              state={{ returnTo: authLocationToReturnTo(location) }}
+            >
               Log in
             </Link>
           </>

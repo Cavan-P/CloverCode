@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { contentId, contentRequest } from '../../../lib/content-api';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../../../lib/authReturnTo';
 
 export default function StarButton({ project, setProjectActionError }) {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [favorite, setFavorite] = useState(null);
   const [starSaving, setStarSaving] = useState(false);
@@ -58,7 +60,9 @@ export default function StarButton({ project, setProjectActionError }) {
   async function toggleStar() {
     if (!project || savingRef.current) return;
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
     if (!loaded) return;

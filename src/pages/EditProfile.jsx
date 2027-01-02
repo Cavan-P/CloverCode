@@ -3,7 +3,8 @@
  * @module pages/EditProfile
  */
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -189,6 +190,8 @@ async function loadUnlockStats(userId) {
  */
 export default function EditProfile() {
   const { session, loading: authLoading, refreshProfile } = useAuth();
+  const location = useLocation();
+  const returnTo = authLocationToReturnTo(location);
   const [profile, setProfile] = useState({
     username: '',
     bio: '',
@@ -446,7 +449,7 @@ export default function EditProfile() {
         <section className="profile-form-card profile-signin">
           <h1>Sign in</h1>
           <div className="profile-signin-actions">
-            <Link className="button-primary" to="/login">
+            <Link className="button-primary" to="/login" state={{ returnTo }}>
               Log in
             </Link>
           </div>

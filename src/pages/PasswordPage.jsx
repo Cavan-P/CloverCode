@@ -6,6 +6,11 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
+import {
+  clearAuthReturnTo,
+  readAuthReturnTo,
+  saveAuthReturnTo,
+} from '../lib/authReturnTo';
 
 /**
  * `/forgot-password` emails a reset link; `/reset-password` is where that link lands.
@@ -13,9 +18,12 @@ import { useAuth } from '../lib/AuthContext';
  * @memberof module:pages/PasswordPage~
  */
 export default function PasswordPage() {
-  const { pathname, hash } = useLocation();
+  const location = useLocation();
+  const { pathname, hash } = location;
   const { session, loading } = useAuth();
   const reset = pathname.replace(/\/$/, '') === '/reset-password';
+  const returnTo = location.state?.returnTo ?? readAuthReturnTo() ?? '/browse';
+  saveAuthReturnTo(returnTo);
   const [value, setValue] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -92,7 +100,11 @@ export default function PasswordPage() {
       <p className="message" role="status">
         {reset ? (
           <>
-            Password updated. <Link to="/browse">Continue to CloverCode</Link>.
+            Password updated.{' '}
+            <Link to={saveAuthReturnTo(returnTo)} onClick={clearAuthReturnTo}>
+              Continue to CloverCode
+            </Link>
+            .
           </>
         ) : (
           'If an account exists for that email, a reset link is on its way. Check your spam folder too.'
@@ -162,7 +174,9 @@ export default function PasswordPage() {
           {body}
           {!reset && (
             <p>
-              <Link to="/login">Back to log in</Link>
+              <Link to="/login" state={{ returnTo }}>
+                Back to log in
+              </Link>
             </p>
           )}
         </section>

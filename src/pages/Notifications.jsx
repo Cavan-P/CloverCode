@@ -13,6 +13,7 @@ import {
   markUnreadNotificationSources,
 } from '../lib/notification-compat';
 import ModMessage from '../components/ModMessage';
+import { authLocationToReturnTo } from '../lib/authReturnTo';
 import timeAgo from '../lib/timeAgo';
 import { projectDiscussionLink } from '../lib/discussionLinks';
 import NotificationsLoading from '../components/NotificationsLoading';
@@ -552,7 +553,14 @@ export default function Notifications() {
             <span />
           </header>
           <p>Sign in to view your notifications.</p>
-          <button className="button-primary" onClick={() => navigate('/login')}>
+          <button
+            className="button-primary"
+            onClick={() =>
+              navigate('/login', {
+                state: { returnTo: authLocationToReturnTo(location) },
+              })
+            }
+          >
             Log in
           </button>
         </section>

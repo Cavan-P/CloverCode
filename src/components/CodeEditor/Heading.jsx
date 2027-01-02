@@ -4,7 +4,8 @@
  */
 
 import RoleBadges from '../RoleBadges';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../../lib/authReturnTo';
 import ProfileAvatar from '../ProfileAvatar';
 import DocumentationNote from '../DocumentationNote';
 import ProjectHeaderActions from './ProjectHeaderActions';
@@ -200,6 +201,7 @@ function ParentProjectInfo({ project }) {
 function AuthorBar({ project }) {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const createdAt = formatProgramDate(project?.created_at);
   const updatedAt = formatProgramDate(project?.updated_at);
@@ -249,7 +251,9 @@ function AuthorBar({ project }) {
 
   async function subscribeToAuthor() {
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
     if (

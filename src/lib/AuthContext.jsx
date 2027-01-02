@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { authRedirectUrl, saveAuthReturnTo } from './authReturnTo';
 
 const Ctx = createContext({
   session: null,
@@ -82,13 +83,15 @@ export function AuthProvider({ children }) {
  * @param {string} provider
  * @returns {Promise<Object>}
  */
-export const signIn = (provider) =>
-  supabase.auth.signInWithOAuth({
+export const signIn = (provider, returnTo = '/browse') => {
+  saveAuthReturnTo(returnTo);
+  return supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: window.location.origin + import.meta.env.BASE_URL + 'app/',
+      redirectTo: authRedirectUrl(returnTo),
     },
   });
+};
 /**
  * @returns {Promise<Object>}
  */

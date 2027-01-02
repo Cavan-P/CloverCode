@@ -26,6 +26,7 @@ import {
   syncThreads,
 } from '../../lib/communityIndex';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { authLocationToReturnTo } from '../../lib/authReturnTo';
 
 /**
  * Returns the comment ID supplied by the `comment` URL parameter.
@@ -299,7 +300,9 @@ export default function Discussion({
   async function submitComment(event, isReply = false) {
     event.preventDefault();
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
 
@@ -375,7 +378,9 @@ export default function Discussion({
    */
   function replyToComment(comment, thread = comment) {
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
     if (thread.category === 'help') return;
@@ -470,7 +475,9 @@ export default function Discussion({
    */
   async function voteOnComment(comment, value, setPendingVote) {
     if (!session) {
-      navigate('/login');
+      navigate('/login', {
+        state: { returnTo: authLocationToReturnTo(location) },
+      });
       return;
     }
 
@@ -611,7 +618,14 @@ export default function Discussion({
             </p>
           )
         ) : (
-          <button className="comment-signin" onClick={() => navigate('/login')}>
+          <button
+            className="comment-signin"
+            onClick={() =>
+              navigate('/login', {
+                state: { returnTo: authLocationToReturnTo(location) },
+              })
+            }
+          >
             Sign in to join the discussion
           </button>
         )}
