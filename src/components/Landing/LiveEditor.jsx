@@ -3,7 +3,7 @@ import Workspace from '../CodeEditor/Workspace';
 import RestartButton from '../CodeEditor/Buttons/RestartButton';
 import buildJs from '../../lib/JSCodeBuilder';
 import useLivePreview from '../../lib/useLivePreview';
-import { arcadeStarter } from './arcadeStarter';
+import { arcadeStarter, shaderStarter } from './arcadeStarter';
 import {
   bundleProjectFiles,
   getStarterContent,
@@ -11,8 +11,16 @@ import {
   normalizeFileName,
   sortFilesForTabs,
 } from '../../lib/projectFiles';
+import {
+  getShaderPassStarter,
+  getShaderProjectFiles,
+  getShaderRuntimeUrl,
+  DEFAULT_SHADER_BUFFER_OPTIONS,
+  SHADER_ASSETS,
+} from '../../lib/shaderProject';
 
 const starterFiles = arcadeStarter;
+const shaderFileTxt = shaderStarter;
 
 function HtmlDemo({ active }) {
   const [files, setFiles] = useState(starterFiles);
@@ -655,13 +663,214 @@ function PythonDemo({ active }) {
   );
 }
 
+function ShaderDemo({ active }) {
+  const [files, setFiles] = useState(shaderFileTxt);
+  const [activeFileName, setActiveFileName] = useState('image.glsl');
+  const [editorTitle, setEditorTitle] = useState('Broccoli Fields Forever');
+  const [previewEntry, setPreviewEntry] = useState('image.glsl');
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [settledFiles, setSettledFiles] = useState(files);
+  const previewRef = useRef(null);
+  const [shaderBufferOptions, setShaderBufferOptions] = useState({});
+  const [shaderPaused, setShaderPaused] = useState(false);
+  const shaderFiles = useMemo(
+    () =>
+      files
+        .filter((file) => file.name.toLowerCase().endsWith('.glsl'))
+        .map((file) => file.name),
+    [files, true],
+  );
+  const hiddenFileNames = files
+    .filter((file) => !file.name.toLowerCase().endsWith('.glsl'))
+    .map((file) => file.name);
+  const shaderRuntimeUrl = useMemo(
+    () => getShaderRuntimeUrl(window.location.origin, import.meta.env.BASE_URL),
+    [],
+  );
+  const liveShaderProjectFiles = useMemo(
+    () => getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl),
+    [files, true, shaderFiles, shaderRuntimeUrl],
+  );
+
+  const savedShaderProjectFiles = useMemo(
+    () =>
+      getShaderProjectFiles(
+        files,
+        shaderFiles,
+        shaderRuntimeUrl,
+        shaderBufferOptions,
+      )[(files, true, shaderBufferOptions, shaderFiles, shaderRuntimeUrl)],
+  );
+  const liveCode = useMemo(
+    () => ({
+      format: 'single',
+      source: bundleProjectFiles(liveShaderProjectFiles, 'index.html'),
+    }),
+    [liveShaderProjectFiles, previewEntry],
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledFiles(files), 350);
+    return () => window.clearTimeout(timer);
+  }, [files]);
+
+  useEffect(() => {
+    const navigate = (event) => {
+      if (
+        !previewRef.current?.isMessageFromPreview(event.source) ||
+        event.data?.type !== 'kacl:navigate-file'
+      )
+        return;
+      const target = files.find(
+        (file) =>
+          isHtmlFile(file.name) &&
+          file.name.toLowerCase() === String(event.data.file).toLowerCase(),
+      );
+      if (target) setPreviewEntry(target.name);
+    };
+    window.addEventListener('message', navigate);
+    return () => window.removeEventListener('message', navigate);
+  }, [files]);
+
+  function checkedName(rawName, oldName) {
+    const result = normalizeFileName(rawName);
+    if (!result.ok) return result;
+    if (
+      files.some(
+        (file) =>
+          file.name !== oldName &&
+          file.name.toLowerCase() === result.name.toLowerCase(),
+      )
+    )
+      return { ok: false, error: 'A file with that name already exists.' };
+    return result;
+  }
+
+  function addFile(rawName) {
+    const result = checkedName(rawName);
+    if (!result.ok) return result;
+    setFiles((current) =>
+      sortFilesForTabs([
+        ...current,
+        { name: result.name, content: getStarterContent(result.name) },
+      ]),
+    );
+    setActiveFileName(result.name);
+    return result;
+  }
+
+  function renameFile(oldName, rawName) {
+    if (oldName === 'index.html')
+      return { ok: false, error: 'Keep index.html as your starting page.' };
+    const result = checkedName(rawName, oldName);
+    if (!result.ok) return result;
+    setFiles((current) =>
+      sortFilesForTabs(
+        current.map((file) =>
+          file.name === oldName ? { ...file, name: result.name } : file,
+        ),
+      ),
+    );
+    if (activeFileName === oldName) setActiveFileName(result.name);
+    if (previewEntry === oldName)
+      setPreviewEntry(isHtmlFile(result.name) ? result.name : 'index.html');
+    return result;
+  }
+
+  function deleteFile(name) {
+    if (name === 'image.glsl')
+      return { ok: false, error: 'Keep image.glsl as your starting page.' };
+    setFiles((current) => current.filter((file) => file.name !== name));
+    if (activeFileName === name) setActiveFileName('image.glsl');
+    if (previewEntry === name) setPreviewEntry('image.glsl');
+    return { ok: true };
+  }
+
+  function reset() {
+    setFiles(shaderFiles);
+    setSettledFiles(shaderFiles);
+    setActiveFileName('image.glsl');
+    setPreviewEntry('image.glsl');
+    setEditorTitle('Broccoli Fields Forever');
+    setPreviewVersion((value) => value + 1);
+    setNotice('Fresh canvas. Try something new!');
+  }
+
+  return (
+    <div className="landing-live-workspace">
+      <div className="landing-demo-toolbar">
+        <span>No account needed. Changes here are just for fun.</span>
+        <button type="button" className="landing-text-button" onClick={reset}>
+          Reset demo
+        </button>
+      </div>
+      <Workspace
+        type="shader"
+        data={{
+          matchPreviewHeight: true,
+          allowFullscreen: false,
+          workspaceActive: active,
+          autoRetryPreview: true,
+          editorTitle,
+          setEditorTitle,
+          editorReady: true,
+          files,
+          activeFileName,
+          setActiveFileName,
+          entryFile: 'image.glsl',
+          previewVersion,
+          previewRef,
+          liveCode,
+          canvasWidth: 420,
+          canvasHeight: 420,
+          addFile,
+          renameFile,
+          deleteFile,
+          shaderBufferOptions,
+          setShaderBufferOptions,
+          defaultShaderBufferOptions: DEFAULT_SHADER_BUFFER_OPTIONS,
+          shaderPaused,
+          setShaderPaused,
+          updateFileContent: (name, content) =>
+            setFiles((current) =>
+              current.map((file) =>
+                file.name === name ? { ...file, content } : file,
+              ),
+            ),
+          setSaveProjectError: setNotice,
+          setSaveProjectStatus: setNotice,
+          saveFromShortcut: () =>
+            setNotice(
+              'This is a temporary playground. Open the full editor to save a program.',
+            ),
+        }}
+      />
+      <div className="project-action-bar">
+        <div className="project-action-right">
+          <RestartButton
+            restartProgram={() => {
+              setSettledFiles(files);
+              setPreviewVersion((version) => version + 1);
+            }}
+          />
+        </div>
+      </div>
+      <p className="landing-demo-notice" role="status">
+        {notice ||
+          'Tip: select style.css and click a color to try the color picker.'}
+      </p>
+    </div>
+  );
+}
+
 export default function LiveEditor() {
   const [type, setType] = useState('html');
   const [preloaded, setPreloaded] = useState(['html']);
 
   useEffect(() => {
     // Let HTML paint first, then warm every runtime without waiting for a click.
-    const timers = ['p5', 'ctx2d', 'python'].map((id, index) =>
+    const timers = ['p5', 'ctx2d', 'python', 'shader'].map((id, index) =>
       window.setTimeout(
         () => {
           setPreloaded((current) =>
@@ -689,6 +898,7 @@ export default function LiveEditor() {
           ['p5', 'p5.js'],
           ['ctx2d', 'Canvas 2D'],
           ['python', 'Python'],
+          ['shader', 'GLSL ES 3.0'],
         ].map(([id, label]) => (
           <button
             type="button"
@@ -712,6 +922,8 @@ export default function LiveEditor() {
               <HtmlDemo active={type === id} />
             ) : id === 'python' ? (
               <PythonDemo active={type === id} />
+            ) : id === 'shader' ? (
+              <ShaderDemo active={type === id} />
             ) : (
               <SketchDemo initialRenderer={id} active={type === id} />
             )}
